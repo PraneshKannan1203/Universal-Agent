@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Universal Social Intelligence</title>
+    <link rel="stylesheet" href="/frontend/src/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand"><div class="brand-mark">IQ</div><span>Universal<span>IQ</span></span></div>
+        <nav>
+          <button class="nav-item active">Overview</button>
+          <button class="nav-item">Analytics</button>
+          <button class="nav-item">Sources</button>
+        </nav>
+      </aside>
+      <main>
+        <header class="topbar">
+          <div><p class="eyebrow">INTELLIGENCE CONSOLE</p><h1>Social Intelligence</h1></div>
+        </header>
+        <div class="content">
+          <section class="search-panel">
+            <form id="search-form">
+              <div class="search-row">
+                <div class="search-input"><input id="query" placeholder="Ask about a person, company, brand, topic..." /></div>
+                <button class="search-button" type="submit">Analyze</button>
+              </div>
+              <div class="filters">
+                <label>Date range<select id="date-range"><option value="all">All time</option><option value="today">Today</option><option value="last_7_days">Last 7 days</option><option value="last_30_days">Last 30 days</option></select></label>
+                <label>Sentiment<select id="sentiment"><option value="all">All sentiments</option><option value="positive">Positive</option><option value="negative">Negative</option><option value="neutral">Neutral</option></select></label>
+                <div class="platform-filter"><span>Platforms</span><div id="platforms"></div></div>
+              </div>
+            </form>
+          </section>
+          <div id="status"></div>
+          <div id="results"></div>
+        </div>
+      </main>
+    </div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

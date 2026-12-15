@@ -1,0 +1,55 @@
+# Universal Social Intelligence Agent
+
+A FastAPI and React dashboard for collecting authorized public social and web evidence,
+classifying sentiment, identifying topics, and producing traceable intelligence reports.
+
+## Run the backend
+
+```powershell
+py -3.13 -m pip install -r requirements.txt
+copy .env.example .env
+py -3.13 -m uvicorn Universal_Agent:app --reload
+```
+
+Python 3.13 is recommended on this Windows environment. The dashboard is available at
+`http://127.0.0.1:8000/`; the React TypeScript source is under `frontend/`.
+
+The API documentation is available at `http://127.0.0.1:8000/docs`.
+
+## Run the dashboard
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`.
+
+## Configuration
+
+The application uses SQLite by default. Set `DATABASE_URL` to a PostgreSQL SQLAlchemy URL
+for PostgreSQL. Configure only the official integrations you are authorized to use:
+
+- `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`
+- `X_BEARER_TOKEN`
+- `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID`
+- `LINKEDIN_ACCESS_TOKEN`
+- `YOUTUBE_API_KEY`
+- `GOOGLE_API_KEY`, `GOOGLE_CSE_ID`
+- `NEWSAPI_KEY`
+
+Unconfigured or restricted platforms are reported as unavailable and return no fabricated evidence.
+LinkedIn public search remains unavailable unless the user has an approved integration.
+
+## Exports
+
+- JSON: `/api/reports/{search_id}/json`
+- CSV: `/api/reports/{search_id}/csv`
+- PDF: `/api/reports/{search_id}/pdf`
+
+## Tests
+
+```powershell
+python -m pytest tests -v
+```
