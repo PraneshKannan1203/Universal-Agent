@@ -37,6 +37,10 @@ Python 3.13 is recommended on this Windows environment. The dashboard is availab
 
 The API documentation is available at `http://127.0.0.1:8000/docs`.
 
+## Free hosted demo
+
+The repository includes a Render Blueprint. See [Deployment](DEPLOYMENT.md) for setup steps and free-tier limitations, including temporary SQLite data and provider-key safety.
+
 ## Run the dashboard
 
 ```powershell

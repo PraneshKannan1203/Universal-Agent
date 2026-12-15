@@ -2,6 +2,21 @@
 
 This repository is currently structured for local development. The following notes describe a safe starting point; they are not a claim that the project is production hardened.
 
+## Free demo on Render
+
+The repository includes a Render Blueprint in `render.yaml` configured for a free Python web service. `.python-version` pins Python 3.13.17 to avoid Render's newer default Python version being incompatible with older pinned native dependencies.
+
+To create the service:
+
+1. Sign in to Render and choose **New → Blueprint**.
+2. Connect `PraneshKannan1203/Universal-Agent` and select the `main` branch.
+3. Review the Blueprint; confirm the service plan is **Free** before creating it.
+4. Wait for the first deploy, then open its `onrender.com` URL. `/api/health` is configured as the service health check.
+
+Render's free web services sleep after 15 minutes without traffic and can take about a minute to wake. They have an ephemeral filesystem: the default SQLite database and all collected searches can be lost whenever the service restarts, redeploys, or sleeps. Render's free Postgres option is not a permanent replacement; its free databases expire after 30 days. Treat this as a demo, not durable production hosting.
+
+The deployed demo does not include an OpenAI key or social-provider credentials. AI chat remains disabled until configured. Do not add billable provider keys to an unauthenticated public service; this application does not yet include login, per-user access control, or rate limiting.
+
 ## ASGI application
 
 The ASGI application is `Universal_Agent:app`. A local command is:
