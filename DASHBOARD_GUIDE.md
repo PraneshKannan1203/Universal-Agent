@@ -1,0 +1,33 @@
+# Dashboard guide
+
+The project includes two dashboard implementations that consume the same backend API.
+
+## React and TypeScript dashboard
+
+The richer interface is in `frontend/src/`. It uses React, TypeScript, Vite, and Lucide icons. In development, the Vite server proxies `/api` to `http://127.0.0.1:8000`.
+
+Start the backend from the project root, then in another terminal:
+
+```powershell
+Set-Location frontend
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`.
+
+The UI provides a query box, date/sentiment/platform selectors, recent queries stored in browser local storage, progress polling, summary metrics, sentiment counts, topics, platform availability, source links, and export links.
+
+## FastAPI-served fallback
+
+The compact plain JavaScript interface is in `app/public/` and is served at `/` by FastAPI. It avoids requiring the Vite development server and is useful for a simple local launch.
+
+## Important behavior
+
+The interface reports the data the API returns; it does not create evidence locally. A configured source can still fail at request time. Check platform status and source links before interpreting a report.
+
+Date range and language are currently sent to the API but are not applied consistently by connectors. The dashboard should not imply that these filters provide complete historical or multilingual coverage.
+
+## Extending the dashboard
+
+Keep API response types aligned with backend schemas. Add loading, empty, partial-source, and error states when introducing a new endpoint. Preserve source URLs and distinguish collected records from summaries or derived metrics.

@@ -3,6 +3,27 @@
 A FastAPI and React dashboard for collecting authorized public social and web evidence,
 classifying sentiment, identifying topics, and producing traceable intelligence reports.
 
+## Project guides
+
+These root-level guides explain the system by area:
+
+- [Architecture](ARCHITECTURE.md)
+- [API reference](API_REFERENCE.md)
+- [Connector setup and coverage](CONNECTOR_GUIDE.md)
+- [Configuration reference](CONFIGURATION.md)
+- [Database schema](DATA_MODEL.md)
+- [Search lifecycle](SEARCH_LIFECYCLE.md)
+- [Query understanding](QUERY_UNDERSTANDING.md)
+- [Relevance and verification](RELEVANCE_AND_VERIFICATION.md)
+- [Sentiment and topics](SENTIMENT_AND_TOPICS.md)
+- [Dashboard guide](DASHBOARD_GUIDE.md)
+- [Reports and exports](REPORTS_AND_EXPORTS.md)
+- [Local development](LOCAL_DEVELOPMENT.md)
+- [Testing and evaluation](TESTING_AND_EVALUATION.md)
+- [Security and privacy](SECURITY_AND_PRIVACY.md)
+- [Deployment](DEPLOYMENT.md)
+- [Known limitations](KNOWN_LIMITATIONS.md)
+
 ## Run the backend
 
 ```powershell
@@ -51,5 +72,5 @@ LinkedIn public search remains unavailable unless the user has an approved integ
 ## Tests
 
 ```powershell
-python -m pytest tests -v
+py -3.13 -m pytest tests -v
 ```
