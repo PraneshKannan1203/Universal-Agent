@@ -1,5 +1,7 @@
 const platformOptions = ["reddit", "x", "instagram", "linkedin", "youtube", "google", "web"];
 const selectedPlatforms = new Set();
+const chatMessages = [];
+let chatConfigured = false;
 
 const platformContainer = document.getElementById("platforms");
 platformOptions.forEach((name) => {
@@ -13,6 +15,126 @@ platformOptions.forEach((name) => {
   });
   platformContainer.appendChild(button);
 });
+
+document.querySelectorAll("[data-view]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const view = button.dataset.view;
+    document.querySelectorAll(".view-page").forEach((page) => page.classList.add("hidden"));
+    document.getElementById(`${view}-page`).classList.remove("hidden");
+    document.querySelectorAll("[data-view]").forEach((tab) => tab.classList.toggle("active", tab.dataset.view === view));
+    document.getElementById("page-title").textContent = view === "chat" ? "AI Chat" : "Social Intelligence";
+  });
+});
+
+const chatList = document.getElementById("chat-messages");
+const chatInput = document.getElementById("chat-input");
+const chatSend = document.getElementById("chat-send");
+const chatSetup = document.getElementById("chat-setup");
+const chatError = document.getElementById("chat-error");
+
+function renderChat() {
+  chatList.replaceChildren();
+  if (chatMessages.length === 0) {
+    const welcome = document.createElement("div");
+    welcome.className = "chat-welcome";
+    welcome.innerHTML = '<div class="assistant-avatar">✦</div><div><strong>Hello! I’m your Universal IQ assistant.</strong><p>Ask a general question or get help planning a social intelligence search.</p></div>';
+    chatList.appendChild(welcome);
+  }
+  for (const message of chatMessages) {
+    const row = document.createElement("div");
+    row.className = `chat-message ${message.role}`;
+    if (message.role === "assistant") {
+      const avatar = document.createElement("div");
+      avatar.className = "assistant-avatar";
+      avatar.textContent = "✦";
+      row.appendChild(avatar);
+    }
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble";
+    bubble.textContent = message.content;
+    row.appendChild(bubble);
+    chatList.appendChild(row);
+  }
+  chatList.scrollTop = chatList.scrollHeight;
+}
+
+async function loadChatStatus() {
+  try {
+    const response = await fetch("/api/chat/status");
+    if (!response.ok) throw new Error("Unable to check AI chat configuration.");
+    const status = await response.json();
+    chatConfigured = status.configured;
+    chatInput.disabled = !chatConfigured;
+    chatSend.disabled = !chatConfigured;
+    if (chatConfigured) {
+      document.getElementById("chat-footnote").textContent = `Powered by ${status.model}. Chat history stays in this browser session.`;
+    } else {
+      chatSetup.textContent = "AI chat needs an OpenAI API key. Add OPENAI_API_KEY to your local .env file and restart the backend. The key is never sent to the browser.";
+      chatSetup.classList.remove("hidden");
+      chatInput.placeholder = "Configure OPENAI_API_KEY to start chatting";
+    }
+  } catch (error) {
+    chatError.textContent = error instanceof Error ? error.message : "Unable to check AI chat configuration.";
+    chatError.classList.remove("hidden");
+  }
+}
+
+document.getElementById("chat-suggestions").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (button && chatConfigured) {
+    chatInput.value = button.textContent;
+    chatInput.focus();
+  }
+});
+
+chatInput.addEventListener("input", () => {
+  chatSend.disabled = !chatConfigured || !chatInput.value.trim();
+});
+
+chatInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    document.getElementById("chat-form").requestSubmit();
+  }
+});
+
+document.getElementById("chat-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const content = chatInput.value.trim();
+  if (!content || !chatConfigured) return;
+  chatMessages.push({role: "user", content});
+  const messages = chatMessages.slice(-20);
+  chatInput.value = "";
+  chatInput.disabled = true;
+  chatSend.disabled = true;
+  chatError.classList.add("hidden");
+  renderChat();
+  const pending = document.createElement("div");
+  pending.className = "chat-config-check";
+  pending.textContent = "Thinking…";
+  chatList.appendChild(pending);
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({messages}),
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.detail || "The assistant could not answer.");
+    chatMessages.push({role: "assistant", content: payload.reply});
+    renderChat();
+  } catch (error) {
+    chatError.textContent = error instanceof Error ? error.message : "The assistant could not answer.";
+    chatError.classList.remove("hidden");
+  } finally {
+    chatInput.disabled = !chatConfigured;
+    chatSend.disabled = !chatConfigured || !chatInput.value.trim();
+    chatList.querySelector(".chat-config-check")?.remove();
+  }
+});
+
+renderChat();
+loadChatStatus();
 
 document.getElementById("search-form").addEventListener("submit", async (event) => {
   event.preventEventDefault;

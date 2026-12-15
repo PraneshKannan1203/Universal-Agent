@@ -20,7 +20,8 @@ from app.models import (
     SearchQuery,
     SearchSession,
 )
-from app.schemas import SearchAccepted, SearchRequest
+from app.schemas import ChatRequest, ChatResponse, SearchAccepted, SearchRequest
+from app.services.chat import generate_reply
 from app.services.intelligence import aggregate, verify_and_enrich
 from app.services.query import parse_query
 from app.connectors import CONNECTORS
@@ -310,3 +311,17 @@ def platform_status():
 @app.get("/api/health")
 def health():
     return {"status": "ok", "database": settings.database_url, "timestamp": datetime.now(timezone.utc).isoformat()}
+
+
+@app.get("/api/chat/status")
+def chat_status():
+    return {
+        "configured": bool(settings.openai_api_key),
+        "model": settings.openai_model,
+    }
+
+
+@app.post("/api/chat", response_model=ChatResponse)
+async def chat(request: ChatRequest):
+    reply = await generate_reply(request.messages)
+    return ChatResponse(reply=reply, model=settings.openai_model)

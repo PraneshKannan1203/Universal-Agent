@@ -18,9 +18,13 @@ Open `http://127.0.0.1:5173`.
 
 The UI provides a query box, date/sentiment/platform selectors, recent queries stored in browser local storage, progress polling, summary metrics, sentiment counts, topics, platform availability, source links, and export links.
 
+The **AI Chat** view provides a general conversational assistant. It requires `OPENAI_API_KEY` on the backend. The browser keeps chat history in component memory for that session and submits it to `/api/chat`; refreshing the page clears the conversation. Chat answers do not perform live social searches and must not be presented as collected evidence.
+
 ## FastAPI-served fallback
 
 The compact plain JavaScript interface is in `app/public/` and is served at `/` by FastAPI. It avoids requiring the Vite development server and is useful for a simple local launch.
+
+The fallback dashboard also contains the Search and AI Chat views and uses the same chat status and completion endpoints.
 
 ## Important behavior
 

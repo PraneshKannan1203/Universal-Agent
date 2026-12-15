@@ -5,7 +5,7 @@
 Backend tests are in `tests/`.
 
 - `test_core.py` checks query filter parsing, parser defaults, deterministic sentiment/relevance behavior, duplicate removal, and sentiment filtering.
-- `test_api.py` exercises health, platform listing, request validation, and search/status API behavior through FastAPI's test client.
+- `test_api.py` exercises health, platform listing, request validation, search/status API behavior, and chat configuration/provider responses through FastAPI's test client.
 
 Run from the root:
 

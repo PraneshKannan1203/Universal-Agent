@@ -5,8 +5,8 @@ Settings are loaded by Pydantic Settings from environment variables and, when pr
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | `sqlite:///./universal_agent.db` | SQLAlchemy database connection URL. |
-| `OPENAI_API_KEY` | empty | Reserved LLM configuration; current query parsing and sentiment code does not call OpenAI. |
-| `OPENAI_MODEL` | `gpt-4o-mini` | Reserved model name; not currently used by the search pipeline. |
+| `OPENAI_API_KEY` | empty | Enables the in-app general chat endpoint. Keep this secret on the backend. |
+| `OPENAI_MODEL` | `gpt-4o-mini` | Chat completion model name. Query parsing and sentiment analysis do not call this model. |
 | `REDDIT_CLIENT_ID` | empty | Reddit API client ID. |
 | `REDDIT_CLIENT_SECRET` | empty | Reddit API client secret. |
 | `REDDIT_USER_AGENT` | `UniversalSocialIntelligenceAgent/1.0` | Reddit client identification string. |
@@ -27,6 +27,8 @@ copy .env.example .env
 ```
 
 Edit `.env` locally. It is excluded from Git. Do not paste credentials into issue reports, logs, screenshots, or commits.
+
+To enable in-app AI chat, add your own OpenAI API key to the local `.env`, restart the backend, then confirm `GET /api/chat/status` returns `"configured": true`. The browser never receives the key. Chat requests are sent to the configured provider and may incur provider charges.
 
 ## PostgreSQL
 

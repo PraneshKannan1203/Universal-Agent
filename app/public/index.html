@@ -11,16 +11,20 @@
       <aside class="sidebar">
         <div class="brand"><div class="brand-mark">IQ</div><span>Universal<span>IQ</span></span></div>
         <nav>
-          <button class="nav-item active">Overview</button>
-          <button class="nav-item">Analytics</button>
-          <button class="nav-item">Sources</button>
+          <button class="nav-item active" data-view="search">Overview</button>
+          <button class="nav-item" data-view="chat">AI Chat</button>
         </nav>
       </aside>
       <main>
         <header class="topbar">
-          <div><p class="eyebrow">INTELLIGENCE CONSOLE</p><h1>Social Intelligence</h1></div>
+          <div><p class="eyebrow">INTELLIGENCE CONSOLE</p><h1 id="page-title">Social Intelligence</h1></div>
+          <div class="view-switch">
+            <button type="button" class="view-tab active" data-view="search">Search</button>
+            <button type="button" class="view-tab" data-view="chat">AI Chat</button>
+          </div>
         </header>
         <div class="content">
+          <section id="search-page" class="view-page">
           <section class="search-panel">
             <form id="search-form">
               <div class="search-row">
@@ -36,6 +40,33 @@
           </section>
           <div id="status"></div>
           <div id="results"></div>
+          </section>
+          <section id="chat-page" class="view-page chat-page hidden">
+            <div class="chat-heading">
+              <div class="chat-heading-icon">✦</div>
+              <div>
+                <p class="eyebrow">UNIVERSAL IQ ASSISTANT</p>
+                <h2>Ask anything</h2>
+                <span>General questions, research planning, and help understanding your results.</span>
+              </div>
+            </div>
+            <div id="chat-setup" class="chat-setup hidden"></div>
+            <div id="chat-error" class="alert error hidden" role="alert"></div>
+            <div class="chat-card">
+              <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+              <div id="chat-suggestions" class="chat-suggestions">
+                <button type="button">How does sentiment analysis work?</button>
+                <button type="button">What makes a useful research question?</button>
+                <button type="button">Explain precision versus recall.</button>
+              </div>
+              <form id="chat-form" class="chat-composer">
+                <textarea id="chat-input" rows="2" maxlength="4000" placeholder="Checking AI assistant…"
+                  aria-label="Message the AI assistant" disabled></textarea>
+                <button id="chat-send" type="submit" aria-label="Send message" disabled>↑</button>
+              </form>
+              <div id="chat-footnote" class="chat-footnote">The AI provider key is kept on the backend.</div>
+            </div>
+          </section>
         </div>
       </main>
     </div>

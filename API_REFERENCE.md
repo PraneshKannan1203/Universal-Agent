@@ -54,6 +54,24 @@ Returns connector names and a coarse configuration state. This is a credential-p
 
 Returns service status, configured database URL, and a timestamp. It is not a full database or upstream-provider readiness check.
 
+## `GET /api/chat/status`
+
+Returns whether `OPENAI_API_KEY` is configured and the selected model name. The API key itself is never returned.
+
+## `POST /api/chat`
+
+Creates one general-assistant reply for a client-managed conversation. Request history contains only `user` and `assistant` messages; the server adds its own system prompt.
+
+```json
+{
+  "messages": [
+    {"role": "user", "content": "Explain precision and recall simply."}
+  ]
+}
+```
+
+The request accepts 1–20 messages, up to 4,000 characters per message and 20,000 characters total. The final message must be from the user. The response includes `reply` and `model`. Returns 503 until an OpenAI API key is configured; provider errors return 502.
+
 ## Error behavior
 
 Validation errors use FastAPI's standard 422 response. Missing search/report resources return 404. Connector failures are represented per platform in `platform_status`; a failed individual platform does not inherently prevent other connectors from running.
