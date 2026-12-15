@@ -1,4 +1,4 @@
-# Universal Social Intelligence Agent
+# Universal-Agent: Universal Social Intelligence Agent
 
 A FastAPI and React dashboard for collecting authorized public social and web evidence,
 classifying sentiment, identifying topics, and producing traceable intelligence reports.
