@@ -10,6 +10,7 @@ These root-level guides explain the system by area:
 - [Architecture](ARCHITECTURE.md)
 - [API reference](API_REFERENCE.md)
 - [Connector setup and coverage](CONNECTOR_GUIDE.md)
+- [Reddit API setup and current status](REDDIT_API_README.md)
 - [Configuration reference](CONFIGURATION.md)
 - [Database schema](DATA_MODEL.md)
 - [Search lifecycle](SEARCH_LIFECYCLE.md)
@@ -66,6 +67,8 @@ for PostgreSQL. Configure only the official integrations you are authorized to u
 
 Unconfigured or restricted platforms are reported as unavailable and return no fabricated evidence.
 LinkedIn public search remains unavailable unless the user has an approved integration.
+
+Reddit's connector is implemented but requires authorized API credentials. It is not operational until configured; see [Reddit API setup](REDDIT_API_README.md) for setup steps and the current account-side app-creation blocker.
 
 ## Exports
 

@@ -6,7 +6,7 @@ Every connector implements `search(entity, interpretation)` and returns a struct
 
 | Adapter | Credential | Current behavior |
 | --- | --- | --- |
-| Reddit | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Uses read-only PRAW search across `all`, with a bounded result count. |
+| Reddit | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Uses read-only PRAW search across `all`, with a bounded result count. Searches submissions, not comments. See [Reddit API setup](REDDIT_API_README.md). |
 | X | `X_BEARER_TOKEN` | Uses the official API client recent-search endpoint; access and result windows depend on the X API plan. |
 | Instagram | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID` | Reads authorized account media through the Meta Graph API and filters captions for the entity. It is not global public-mention search. |
 | LinkedIn | `LINKEDIN_ACCESS_TOKEN` | Reports `restricted` when a token is present; public search is not implemented. An approved integration is required. |
