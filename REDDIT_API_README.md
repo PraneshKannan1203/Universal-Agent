@@ -38,7 +38,7 @@ Keep `.env` private. Never paste credentials into chat, screenshots, issue repor
 
 ## Hosted deployment warning
 
-Do not add Reddit credentials to the public Render service yet. The current service has no user authentication, per-user access control, or rate limiting, so visitors could use the service and consume the configured API quota. First secure the service and confirm Reddit has authorized the hosted use case. Store any approved credentials in the hosting provider's secret environment settings, not in Git.
+The Render demo is open to everyone. Do not add Reddit credentials or other quota-bearing provider secrets to it unless you are comfortable with any visitor being able to trigger usage. Search and chat limits are process-local and are not a substitute for provider-side quota controls. Store credentials only in the hosting provider's secret environment settings, never in Git.
 
 ## What the connector returns
 

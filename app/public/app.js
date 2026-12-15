@@ -169,10 +169,11 @@ async function poll(searchId) {
     const response = await fetch(`/api/search/${searchId}`);
     if (!response.ok) continue;
     const session = await response.json();
-    statusElement.innerHTML = `<div class="progress-card"><strong>${session.status}</strong><div class="progress-track"><div style="width:${session.progress}%"></div></div><span>${session.progress}%</span></div>`;
+    const progress = Math.max(0, Math.min(100, Number(session.progress) || 0));
+    statusElement.innerHTML = `<div class="progress-card"><strong>${escapeHtml(session.status)}</strong><div class="progress-track"><div style="width:${progress}%"></div></div><span>${progress}%</span></div>`;
     if (session.status === "completed" || session.status === "failed") {
       if (session.status === "failed") {
-        statusElement.innerHTML = `<div class="alert error">${session.error || "Search failed"}</div>`;
+        statusElement.innerHTML = `<div class="alert error">${escapeHtml(session.error || "Search failed")}</div>`;
       }
       await loadResults(searchId);
       return;
@@ -197,13 +198,17 @@ async function loadResults(searchId) {
       <div class="card-header"><h2>Evidence and discussion summary</h2></div>
       <div class="discussion-list">
         <article><p>${escapeHtml(report.summary)}</p></article>
-        ${(report.most_relevant || []).map((item) => `
-          <article>
-            <div class="discussion-meta"><span class="sentiment-pill ${item.sentiment}">${item.sentiment}</span><span>${item.platform}</span></div>
-            <p>${escapeHtml(item.content)}</p>
-            <div class="discussion-footer"><span>${item.author || "Unknown author"}</span>${item.url ? `<a href="${item.url}" target="_blank" rel="noreferrer">View source</a>` : ""}</div>
-          </article>
-        `).join("") || '<div class="empty-state">No verified evidence matched this search.</div>'}
+        ${(report.most_relevant || []).map((item) => {
+          const sentiment = ["positive", "negative", "neutral"].includes(item.sentiment) ? item.sentiment : "neutral";
+          const sourceUrl = /^https?:\/\//i.test(item.url || "") ? item.url : "";
+          return `
+            <article>
+              <div class="discussion-meta"><span class="sentiment-pill ${sentiment}">${sentiment}</span><span>${escapeHtml(item.platform)}</span><span>source not independently verified</span></div>
+              <p>${escapeHtml(item.content)}</p>
+              <div class="discussion-footer"><span>${escapeHtml(item.author || "Unknown author")}</span>${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">View source</a>` : ""}</div>
+            </article>
+          `;
+        }).join("") || '<div class="empty-state">No public items were collected for this search.</div>'}
       </div>
     </section>
     <section class="export-bar"><div><strong>Download report</strong></div><div><a href="/api/reports/${searchId}/pdf">PDF</a><a href="/api/reports/${searchId}/csv">CSV</a><a href="/api/reports/${searchId}/json">JSON</a></div></section>

@@ -4,9 +4,9 @@ The current analyzer is a transparent baseline implemented in `app/services/inte
 
 ## Sentiment classification
 
-The analyzer checks whether content contains terms from fixed positive and negative word sets. If positive and negative counts tie, the label is `neutral`; otherwise the larger count determines the label. A heuristic confidence value is calculated from the count difference.
+The analyzer checks whether content contains terms from fixed positive and negative word sets. It handles a small set of common negations within a three-word window and resets that context at sentence punctuation. If positive and negative counts tie, the label is `neutral`; otherwise the larger count determines the label. A heuristic confidence value is calculated from the count difference.
 
-This approach is sensitive to negation, sarcasm, context, language, and domain-specific meaning. For example, a positive word in a negative sentence can produce a misleading result. The confidence number is not a calibrated probability.
+This remains a basic lexical heuristic and is sensitive to complex negation, sarcasm, context, language, and domain-specific meaning. The confidence number is not a calibrated probability and should not be treated as objective truth.
 
 ## Topics
 
@@ -18,7 +18,7 @@ The current report surfaces positive and negative sentiment lists. It does not h
 
 ## Aggregation
 
-The report counts positive, negative, and neutral labels; counts records by platform; and creates a per-platform sentiment breakdown. Trending topics are frequency-ranked within this single search result set. They do not indicate change over time.
+The report counts positive, negative, and neutral labels; counts records by platform; and creates a per-platform sentiment breakdown. Topics are frequency-ranked within this single search result set (the dashboard calls them frequent topics). They do not indicate emergence or change over time.
 
 ## Responsible interpretation
 

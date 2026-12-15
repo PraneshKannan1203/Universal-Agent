@@ -1,7 +1,5 @@
 from typing import Any
-from urllib.parse import quote_plus
 
-import feedparser
 import httpx
 
 from app.config import settings
@@ -14,22 +12,6 @@ class WebConnector(BaseConnector):
     def search(self, entity: str, interpretation: dict[str, Any]) -> dict[str, Any]:
         items = []
         errors = []
-
-        try:
-            feed_url = f"https://news.google.com/rss/search?q={quote_plus(entity)}&hl=en-US&gl=US&ceid=US:en"
-            feed = feedparser.parse(feed_url)
-            for entry in feed.entries[:50]:
-                items.append(self.normalize(
-                    entity=entity,
-                    author=getattr(entry, "source", {}).get("title") if hasattr(entry, "source") else None,
-                    content=f"{getattr(entry, 'title', '')}\n{getattr(entry, 'summary', '')}".strip(),
-                    url=getattr(entry, "link", ""),
-                    published_at=getattr(entry, "published", None),
-                    source_type="news",
-                    metadata={"feed": "Google News RSS"},
-                ))
-        except Exception as exc:
-            errors.append(f"News RSS failed: {type(exc).__name__}")
 
         if settings.google_api_key and settings.google_cse_id:
             try:
@@ -75,5 +57,13 @@ class WebConnector(BaseConnector):
             except Exception as exc:
                 errors.append(f"NewsAPI failed: {type(exc).__name__}")
 
-        status = "connected" if items or not errors else "error"
-        return {"items": items, "status": status, "reason": "; ".join(errors) if errors else None}
+        if items or (settings.google_api_key and settings.google_cse_id) or settings.newsapi_key:
+            status = "connected" if not errors or items else "error"
+            reason = "; ".join(errors) if errors else None
+        elif errors:
+            status = "error"
+            reason = "; ".join(errors)
+        else:
+            status = "not_configured"
+            reason = "Configure Google Custom Search or NewsAPI for general web search."
+        return {"items": items, "status": status, "reason": reason}

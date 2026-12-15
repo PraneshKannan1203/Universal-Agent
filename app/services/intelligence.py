@@ -13,12 +13,29 @@ NEGATIVE = {
     "bad", "poor", "worst", "hate", "awful", "slow", "broken", "bug", "issue", "problem",
     "complaint", "disappointed", "frustrating", "negative", "expensive", "failure", "scam",
 }
+NEGATIONS = {
+    "not", "no", "never", "without", "hardly", "barely", "isn't", "aren't", "wasn't",
+    "weren't", "don't", "doesn't", "didn't", "can't", "cannot", "won't",
+}
 
 
 def sentiment(content: str) -> tuple[str, float]:
-    words = set(re.findall(r"[a-z]+", content.lower()))
-    positive = len(words & POSITIVE)
-    negative = len(words & NEGATIVE)
+    positive = 0
+    negative = 0
+    sentences = re.split(r"[.!?;:\n]+", content.lower().replace("’", "'"))
+    for sentence in sentences:
+        words = re.findall(r"[a-z]+(?:n't)?", sentence)
+        for index, word in enumerate(words):
+            is_positive = word in POSITIVE
+            is_negative = word in NEGATIVE
+            if not (is_positive or is_negative):
+                continue
+            context = words[max(0, index - 3):index]
+            negated = any(token in NEGATIONS for token in context)
+            if negated and "only" not in context:
+                is_positive, is_negative = is_negative, is_positive
+            positive += is_positive
+            negative += is_negative
     if positive == negative:
         return "neutral", 0.55
     label = "positive" if positive > negative else "negative"
@@ -72,7 +89,7 @@ def verify_and_enrich(items: list[dict], entity: str, sentiment_filter: str = "a
         item["sentiment"] = label
         item["sentiment_confidence"] = confidence
         item["topics"] = item_topics
-        item["verification_status"] = "verified" if score >= 0.25 else "uncertain"
+        item["verification_status"] = "unverified"
         if sentiment_filter != "all" and item["sentiment"] != sentiment_filter:
             continue
         if item["content"].strip():
@@ -107,12 +124,12 @@ def aggregate(items: list[dict]) -> dict:
 
 def build_summary(total: int, sentiments: Counter, topics: Counter) -> str:
     if not total:
-        return "No verified public evidence was collected. Data-source availability and credentials should be reviewed."
+        return "No public items were collected. Review data-source availability and credentials."
     dominant = sentiments.most_common(1)[0][0]
     top_topics = ", ".join(topic for topic, _ in topics.most_common(5)) or "none identified"
     return (
-        f"Collected {total} verified or uncertain public items. "
-        f"The most represented sentiment is {dominant}. "
+        f"Collected {total} public items; relevance is heuristic and sources are not independently verified. "
+        f"The most frequent heuristic sentiment label is {dominant}. "
         f"Frequently discussed subjects include {top_topics}. "
         "Sentiment is an AI-assisted estimate, not an objective judgment."
     )

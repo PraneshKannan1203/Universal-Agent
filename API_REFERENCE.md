@@ -4,6 +4,10 @@ The FastAPI application publishes interactive OpenAPI documentation at `/docs` a
 
 Base URL in local development: `http://127.0.0.1:8000`.
 
+## Public access
+
+The dashboard and API are open to everyone and do not require sign-in or an access key. Search and chat limits return 429 with a `Retry-After` header when exceeded; the limits are per-process.
+
 ## `POST /api/search`
 
 Create a search. The request body is validated by `SearchRequest`.
@@ -18,7 +22,7 @@ Create a search. The request body is validated by `SearchRequest`.
 }
 ```
 
-`query` must contain 2–2000 characters. `platforms` may be an empty array; an empty selection allows the query parser to infer platforms or defaults to its configured platform list. The accepted response contains `search_id`, initial `status`, and the parsed `interpretation`. The search runs after the response is returned.
+`query` must contain 2–2000 non-whitespace characters. Supported platforms are `reddit`, `x`, `instagram`, `linkedin`, `youtube`, `google`, and `web`. `platforms` may be an empty array; an empty selection allows the query parser to infer platforms or defaults to its configured platform list. Sentiment is one of `all`, `positive`, `negative`, or `neutral`. Date range accepts `all`, `today`, or `last_N_day(s)`, `last_N_week(s)`, and `last_N_month(s)` with N from 1 to 3650. Language accepts `all` or a language tag such as `en` or `en-US`. The accepted response contains `search_id`, initial `status`, and the parsed `interpretation`. The search runs after the response is returned.
 
 ## `GET /api/search/{search_id}`
 
@@ -52,7 +56,7 @@ Returns connector names and a coarse configuration state. This is a credential-p
 
 ## `GET /api/health`
 
-Returns service status, configured database URL, and a timestamp. It is not a full database or upstream-provider readiness check.
+Checks database connectivity and returns service status and a timestamp without revealing the database connection URL. It is not an upstream-provider readiness check.
 
 ## `GET /api/chat/status`
 
@@ -74,4 +78,4 @@ The request accepts 1–20 messages, up to 4,000 characters per message and 20,0
 
 ## Error behavior
 
-Validation errors use FastAPI's standard 422 response. Missing search/report resources return 404. Connector failures are represented per platform in `platform_status`; a failed individual platform does not inherently prevent other connectors from running.
+Validation errors use FastAPI's standard 422 response. Missing search/report resources return 404. Connector failures are represented per platform in `platform_status`; a failed individual platform does not inherently prevent other connectors from running. Search/chat limits return 429 with a `Retry-After` header when exceeded.

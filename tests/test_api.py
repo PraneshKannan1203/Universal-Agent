@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import CONNECTOR_MAP, app, safe_csv_cell
 from app.config import settings
 from app.services import chat as chat_service
 
@@ -12,13 +12,63 @@ def test_health():
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+    assert response.json()["database"] == "ok"
+    assert "database_url" not in response.text
+
+
+def test_health_does_not_expose_database_url(monkeypatch):
+    monkeypatch.setattr(settings, "database_url", "postgresql://user:secret@db.example/app")
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert "secret" not in response.text
+
+
+def test_api_is_public_without_sign_in():
+    assert client.get("/api/platforms").status_code == 200
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "auth-gate" not in response.text
+
+
+def test_search_rejects_invalid_filters():
+    response = client.post("/api/search", json={
+        "query": "OpenAI",
+        "platforms": ["not-a-platform"],
+    })
+    assert response.status_code == 422
+
+
+def test_connector_failure_is_reported_without_failing_search(monkeypatch):
+    def fail_search(entity, interpretation):
+        raise RuntimeError("upstream private details")
+
+    monkeypatch.setattr(CONNECTOR_MAP["web"], "search", fail_search)
+    response = client.post("/api/search", json={
+        "query": "OpenAI",
+        "platforms": ["web"],
+    })
+    assert response.status_code == 200
+    search_id = response.json()["search_id"]
+    results = client.get(f"/api/results/{search_id}")
+    assert results.status_code == 200
+    assert results.json()["platform_status"]["web"]["status"] == "error"
+    assert "upstream private details" not in results.text
+
+
+def test_csv_cells_are_safe_for_spreadsheet_formulas():
+    assert safe_csv_cell("=1+1") == "'=1+1"
+    assert safe_csv_cell("  @SUM(A1:A2)") == "'  @SUM(A1:A2)"
+    assert safe_csv_cell("ordinary text") == "ordinary text"
 
 
 def test_platforms():
     response = client.get("/api/platforms")
     assert response.status_code == 200
-    names = {platform["name"] for platform in response.json()["platforms"]}
+    platforms = {platform["name"]: platform for platform in response.json()["platforms"]}
+    names = set(platforms)
     assert {"reddit", "x", "instagram", "linkedin", "youtube", "google", "web"} == names
+    assert platforms["google"]["configured"] is True
+    assert platforms["google"]["coverage"] == "public_rss"
 
 
 def test_create_search_validation():

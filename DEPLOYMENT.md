@@ -15,7 +15,7 @@ To create the service:
 
 Render's free web services sleep after 15 minutes without traffic and can take about a minute to wake. They have an ephemeral filesystem: the default SQLite database and all collected searches can be lost whenever the service restarts, redeploys, or sleeps. Render's free Postgres option is not a permanent replacement; its free databases expire after 30 days. Treat this as a demo, not durable production hosting.
 
-The deployed demo does not include an OpenAI key or social-provider credentials. AI chat remains disabled until configured. Do not add billable provider keys to an unauthenticated public service; this application does not yet include login, per-user access control, or rate limiting.
+The dashboard and API are intentionally open to everyone; there is no sign-in or access key. AI chat remains disabled until an OpenAI key is configured. Avoid adding billable provider keys to a public demo unless you understand the risk of other visitors consuming the provider quota.
 
 ## ASGI application
 
@@ -39,18 +39,17 @@ The FastAPI app serves paths under `app/public` and `frontend` using project-rel
 
 Searches currently use FastAPI in-process background tasks. Deploying multiple API workers does not create a shared durable job queue. A production architecture should use a queue/worker system, persistent job state, retry/backoff policy, and bounded concurrency.
 
-## Required hardening
+## Remaining hardening
 
-Before public exposure:
+Before multi-user or sensitive production use:
 
-1. Add authentication, authorization, and search ownership checks.
-2. Restrict CORS to known origins.
-3. Add request quotas and abuse protections.
-4. Configure secret storage, HTTPS, logs, and privacy/retention policies.
-5. Add database migrations, backups, and monitoring.
-6. Confirm each data provider's production access and terms.
-7. Test partial failures, worker restarts, and upstream rate limits.
+1. Add individual accounts, search ownership checks, and tenant isolation.
+2. Move rate limiting to shared infrastructure if using multiple workers or instances.
+3. Configure secret storage, HTTPS, logs, and privacy/retention policies.
+4. Add database migrations, backups, and monitoring.
+5. Confirm each data provider's production access and terms.
+6. Test partial failures, worker restarts, and upstream rate limits.
 
 ## Health checks
 
-`GET /api/health` is a basic process response. Add deeper readiness checks for database connectivity, queue/worker availability, and provider state as appropriate.
+`GET /api/health` checks database connectivity and returns no database URL. It does not check queue/worker availability or upstream provider state.

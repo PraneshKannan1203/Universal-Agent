@@ -1,13 +1,15 @@
 import csv
 import io
 import json
+import logging
 from datetime import datetime, timezone
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -21,11 +23,16 @@ from app.models import (
     SearchSession,
 )
 from app.schemas import ChatRequest, ChatResponse, SearchAccepted, SearchRequest
+from app.security import (
+    check_rate_limit,
+    rate_limit_identity,
+)
 from app.services.chat import generate_reply
 from app.services.intelligence import aggregate, verify_and_enrich
 from app.services.query import parse_query
 from app.connectors import CONNECTORS
 
+logger = logging.getLogger(__name__)
 
 Base.metadata.create_all(bind=engine)
 
@@ -34,13 +41,46 @@ app = FastAPI(
     version="1.0.0",
     description="Authorized public social and web intelligence collection platform.",
 )
+cors_origins = [
+    origin.strip()
+    for origin in settings.cors_origins.split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
+
+@app.middleware("http")
+async def protect_api_and_limit_requests(request: Request, call_next):
+    path = request.url.path
+    if path.startswith("/api/") and request.method != "OPTIONS":
+        limit_rule = None
+        if request.method == "POST" and path == "/api/search":
+            limit_rule = ("search", settings.search_requests_per_minute, 60)
+        elif request.method == "POST" and path == "/api/chat":
+            limit_rule = ("chat", settings.chat_requests_per_minute, 60)
+
+        if limit_rule:
+            route, limit, window_seconds = limit_rule
+            retry_after = check_rate_limit(
+                rate_limit_identity(request),
+                route,
+                limit=max(1, limit),
+                window_seconds=window_seconds,
+            )
+            if retry_after is not None:
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Request limit reached. Try again shortly."},
+                    headers={"Retry-After": str(retry_after)},
+                )
+
+    return await call_next(request)
+
 
 app.mount("/static", StaticFiles(directory="app/public"), name="static")
 app.mount("/frontend", StaticFiles(directory="frontend"), name="frontend")
@@ -68,28 +108,45 @@ def run_search(search_id: str):
         query = db.get(SearchQuery, session.query_id)
         interpretation = json.loads(query.interpretation_json)
         requested = interpretation["platforms"]
-        if "google" in requested:
-            requested = [*requested, "web"]
-        requested = list(dict.fromkeys(requested))
 
         all_items = []
         platform_status = {}
         for index, platform in enumerate(requested, start=1):
             connector = CONNECTOR_MAP.get(platform)
             if not connector:
-                continue
-            result = connector.search(interpretation["entity"], interpretation)
+                result = {
+                    "items": [],
+                    "status": "unavailable",
+                    "reason": "No connector is registered for this platform.",
+                }
+            else:
+                try:
+                    result = connector.search(interpretation["entity"], interpretation)
+                    if not isinstance(result, dict) or not isinstance(result.get("items"), list):
+                        raise TypeError("Connector returned an invalid result")
+                except Exception as exc:
+                    logger.error(
+                        "Connector %s failed for search %s (%s)",
+                        platform,
+                        search_id,
+                        type(exc).__name__,
+                    )
+                    result = {
+                        "items": [],
+                        "status": "error",
+                        "reason": f"Connector failed ({type(exc).__name__}).",
+                    }
             platform_status[platform] = {
-                "status": result["status"],
-                "reason": result["reason"],
+                "status": result.get("status", "error"),
+                "reason": result.get("reason"),
             }
             all_items.extend(result["items"])
 
             db.add(PlatformMetadata(
                 search_id=search_id,
                 platform=platform,
-                status=result["status"],
-                reason=result["reason"],
+                status=platform_status[platform]["status"],
+                reason=platform_status[platform]["reason"],
             ))
             session.progress = min(90, int(index / max(len(requested), 1) * 90))
             db.commit()
@@ -138,9 +195,12 @@ def run_search(search_id: str):
         session.completed_at = datetime.now(timezone.utc)
         db.commit()
     except Exception as exc:
-        if "session" in locals():
-            session.status = "failed"
-            session.error = f"{type(exc).__name__}: {str(exc)}"
+        logger.error("Search %s failed (%s)", search_id, type(exc).__name__)
+        db.rollback()
+        failed_session = db.get(SearchSession, search_id)
+        if failed_session:
+            failed_session.status = "failed"
+            failed_session.error = "Search failed due to an internal error. Check server logs for details."
             db.commit()
     finally:
         db.close()
@@ -241,12 +301,21 @@ def export_report_csv(search_id: str, db: Session = Depends(get_db)):
     writer = csv.DictWriter(output, fieldnames=fieldnames)
     writer.writeheader()
     for item in items:
-        writer.writerow({key: getattr(item, key) for key in fieldnames})
+        writer.writerow({key: safe_csv_cell(getattr(item, key)) for key in fieldnames})
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="search-{search_id}.csv"'},
     )
+
+
+def safe_csv_cell(value):
+    if value is None:
+        return ""
+    text_value = str(value)
+    if text_value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + text_value
+    return text_value
 
 
 @app.get("/api/reports/{search_id}/pdf")
@@ -297,12 +366,21 @@ def platform_status():
         "instagram": bool(settings.instagram_access_token and settings.instagram_user_id),
         "linkedin": bool(settings.linkedin_access_token),
         "youtube": bool(settings.youtube_api_key),
-        "google": bool(settings.google_api_key and settings.google_cse_id),
-        "web": True,
+        "google": True,
+        "web": bool(
+            (settings.google_api_key and settings.google_cse_id) or settings.newsapi_key
+        ),
     }
+    coverage = {"google": "public_rss"}
     return {
         "platforms": [
-            {"name": name, "configured": configured[name], "coverage": "authorized" if configured[name] else "not_configured"}
+            {
+                "name": name,
+                "configured": configured[name],
+                "coverage": coverage.get(
+                    name, "authorized" if configured[name] else "not_configured"
+                ),
+            }
             for name in configured
         ]
     }
@@ -310,7 +388,17 @@ def platform_status():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "database": settings.database_url, "timestamp": datetime.now(timezone.utc).isoformat()}
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception as exc:
+        logger.error("Health check could not connect to the database (%s)", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
+    return {
+        "status": "ok",
+        "database": "ok",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 @app.get("/api/chat/status")

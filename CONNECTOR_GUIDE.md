@@ -1,6 +1,6 @@
 # Connector setup and source coverage
 
-Every connector implements `search(entity, interpretation)` and returns a structured result containing `items`, `status`, and `reason`. Normalized items preserve source URLs and collection timestamps. A connector without credentials must report `not_configured`; it must not invent results.
+Every connector implements `search(entity, interpretation)` and returns a structured result containing `items`, `status`, and `reason`. Normalized items preserve source URLs and collection timestamps. A connector without credentials or an accessible public source must report `not_configured`; it must not invent results.
 
 ## Current adapters
 
@@ -11,9 +11,10 @@ Every connector implements `search(entity, interpretation)` and returns a struct
 | Instagram | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID` | Reads authorized account media through the Meta Graph API and filters captions for the entity. It is not global public-mention search. |
 | LinkedIn | `LINKEDIN_ACCESS_TOKEN` | Reports `restricted` when a token is present; public search is not implemented. An approved integration is required. |
 | YouTube | `YOUTUBE_API_KEY` | Uses YouTube Data API video search; current results are video metadata, not transcript/comment search. |
-| Web / Google News | No key for RSS | Searches Google News RSS. Optional Google Custom Search and NewsAPI calls require their keys. |
+| Google News | No key | Searches the public Google News RSS feed, with a bounded result count. The feed can change or be unavailable and does not represent all news coverage. |
+| Web | `GOOGLE_API_KEY` + `GOOGLE_CSE_ID` or `NEWSAPI_KEY` | Uses configured Google Custom Search and/or NewsAPI sources for general web results. |
 
-The API platform list includes `google`, but collection is handled by the `web` adapter. Selecting Google routes to that adapter. The Google News RSS feed is an external service and may change or be unavailable.
+Google News is a separate connector from general web search. Its public RSS feed requires no Google API key; the optional Google Custom Search credentials apply only to the `web` adapter.
 
 ## Credentials and authorization
 

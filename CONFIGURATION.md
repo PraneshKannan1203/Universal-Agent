@@ -5,6 +5,9 @@ Settings are loaded by Pydantic Settings from environment variables and, when pr
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | `sqlite:///./universal_agent.db` | SQLAlchemy database connection URL. |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins allowed to make cross-origin API requests. |
+| `SEARCH_REQUESTS_PER_MINUTE` | `10` | Per-process search request limit, from 1 to 600. |
+| `CHAT_REQUESTS_PER_MINUTE` | `20` | Per-process chat request limit, from 1 to 600. |
 | `OPENAI_API_KEY` | empty | Enables the in-app general chat endpoint. Keep this secret on the backend. |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Chat completion model name. Query parsing and sentiment analysis do not call this model. |
 | `REDDIT_CLIENT_ID` | empty | Reddit API client ID. |
@@ -15,10 +18,12 @@ Settings are loaded by Pydantic Settings from environment variables and, when pr
 | `INSTAGRAM_USER_ID` | empty | Authorized Instagram account ID used by the adapter. |
 | `LINKEDIN_ACCESS_TOKEN` | empty | Token-presence setting; does not by itself enable search. |
 | `YOUTUBE_API_KEY` | empty | YouTube Data API key. |
-| `GOOGLE_API_KEY` | empty | Google Custom Search API key. |
-| `GOOGLE_CSE_ID` | empty | Google Programmable Search Engine ID. |
-| `NEWSAPI_KEY` | empty | NewsAPI key. |
+| `GOOGLE_API_KEY` | empty | Optional Google Custom Search key for general web search. Not required for Google News RSS. |
+| `GOOGLE_CSE_ID` | empty | Optional Google Programmable Search Engine ID for general web search. |
+| `NEWSAPI_KEY` | empty | Optional NewsAPI key for general web search. |
 | `SERPAPI_KEY` | empty | Reserved setting; no current adapter reads it. |
+
+Google News uses its public RSS feed and does not require credentials. Its results are limited to that feed and are not complete news coverage.
 
 ## Local setup
 

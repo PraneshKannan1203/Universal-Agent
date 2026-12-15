@@ -292,7 +292,7 @@ export default function App() {
                 </div>
 
                 <div className="card topics-card">
-                  <CardHeader title="Trending topics" icon={<TrendingUp size={17} />} />
+                  <CardHeader title="Frequent topics in this search" icon={<TrendingUp size={17} />} />
                   <div className="topic-list">
                     {report.trending_topics.slice(0, 8).map((topic, index) => (
                       <div key={topic.topic}>
@@ -329,7 +329,7 @@ export default function App() {
                       <div className="discussion-meta">
                         <span className={`sentiment-pill ${item.sentiment}`}>{item.sentiment}</span>
                         <span>{item.platform}</span>
-                        {item.verification_status === "uncertain" && <span className="uncertain">identity uncertain</span>}
+                        <span className="uncertain">source not independently verified</span>
                       </div>
                       <p>{item.content}</p>
                       <div className="discussion-footer">
@@ -339,7 +339,7 @@ export default function App() {
                     </article>
                   ))}
                   {report.most_relevant.length === 0 && (
-                    <div className="empty-state">No verified evidence matched this search.</div>
+                    <div className="empty-state">No public items were collected for this search.</div>
                   )}
                 </div>
               </section>

@@ -26,6 +26,13 @@ def test_sentiment_and_relevance_are_deterministic():
     assert relevance("OpenAI", "OpenAI released a useful update") == 1.0
 
 
+def test_sentiment_handles_simple_negation_without_crossing_sentences():
+    assert sentiment("The service is not good")[0] == "negative"
+    assert sentiment("The service is not bad")[0] == "positive"
+    assert sentiment("Not good. Excellent update.")[0] == "neutral"
+    assert sentiment("Not only good, but excellent")[0] == "positive"
+
+
 def test_deduplication_removes_duplicate_urls():
     items = [
         {"url": "https://example.com/a", "content": "OpenAI is innovative"},
@@ -52,3 +59,4 @@ def test_verifier_filters_sentiment_when_requested():
     result = verify_and_enrich(items, "OpenAI", "negative")
     assert len(result) == 1
     assert result[0]["sentiment"] == "negative"
+    assert result[0]["verification_status"] == "unverified"
