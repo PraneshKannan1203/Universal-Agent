@@ -1,20 +1,25 @@
 const platformOptions = ["reddit", "x", "instagram", "linkedin", "youtube", "google", "web"];
 const selectedPlatforms = new Set();
+const bulkSelectedPlatforms = new Set();
 const chatMessages = [];
 let chatConfigured = false;
 
 const platformContainer = document.getElementById("platforms");
-platformOptions.forEach((name) => {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = name === "x" ? "X" : name[0].toUpperCase() + name.slice(1);
-  button.addEventListener("click", () => {
-    if (selectedPlatforms.has(name)) selectedPlatforms.delete(name);
-    else selectedPlatforms.add(name);
-    button.classList.toggle("selected");
+function renderPlatformOptions(container, selection) {
+  platformOptions.forEach((name) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name === "x" ? "X" : name[0].toUpperCase() + name.slice(1);
+    button.addEventListener("click", () => {
+      if (selection.has(name)) selection.delete(name);
+      else selection.add(name);
+      button.classList.toggle("selected");
+    });
+    container.appendChild(button);
   });
-  platformContainer.appendChild(button);
-});
+}
+renderPlatformOptions(platformContainer, selectedPlatforms);
+renderPlatformOptions(document.getElementById("bulk-platforms"), bulkSelectedPlatforms);
 
 document.querySelectorAll("[data-view]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -22,7 +27,8 @@ document.querySelectorAll("[data-view]").forEach((button) => {
     document.querySelectorAll(".view-page").forEach((page) => page.classList.add("hidden"));
     document.getElementById(`${view}-page`).classList.remove("hidden");
     document.querySelectorAll("[data-view]").forEach((tab) => tab.classList.toggle("active", tab.dataset.view === view));
-    document.getElementById("page-title").textContent = view === "chat" ? "AI Chat" : "Social Intelligence";
+    document.getElementById("page-title").textContent =
+      view === "chat" ? "AI Chat" : view === "bulk" ? "Bulk Search" : "Social Intelligence";
   });
 });
 
@@ -161,6 +167,63 @@ document.getElementById("search-form").addEventListener("submit", async (event) 
   const payload = await response.json();
   poll(payload.search_id);
 });
+
+const bulkForm = document.getElementById("bulk-form");
+const bulkFile = document.getElementById("bulk-file");
+bulkFile.addEventListener("change", () => {
+  document.getElementById("bulk-file-name").textContent =
+    bulkFile.files[0]?.name || "Choose a CSV, TXT, or XLSX file";
+});
+
+bulkForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!bulkFile.files[0]) return;
+  const status = document.getElementById("bulk-status");
+  status.innerHTML = '<div class="progress-card"><strong>Starting bulk search…</strong></div>';
+  document.getElementById("bulk-results").replaceChildren();
+  const body = new FormData();
+  body.append("upload", bulkFile.files[0]);
+  body.append("platforms", JSON.stringify([...bulkSelectedPlatforms]));
+  body.append("date_range", document.getElementById("bulk-date-range").value);
+  body.append("sentiment", document.getElementById("bulk-sentiment").value);
+  body.append("language", "all");
+  try {
+    const response = await fetch("/api/bulk-search", {method: "POST", body});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.detail || "Could not start bulk search.");
+    await pollBulk(payload.batch_id);
+  } catch (error) {
+    status.innerHTML = `<div class="alert error">${escapeHtml(error instanceof Error ? error.message : "Bulk search failed.")}</div>`;
+  }
+});
+
+async function pollBulk(batchId) {
+  const status = document.getElementById("bulk-status");
+  for (let attempt = 0; attempt < 600; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const response = await fetch(`/api/bulk-search/${batchId}`);
+    const batch = await response.json();
+    if (!response.ok) throw new Error(batch.detail || "Unable to read bulk search status.");
+    const progress = Math.max(0, Math.min(100, Number(batch.progress) || 0));
+    status.innerHTML = `<div class="progress-card"><strong>${escapeHtml(batch.status)} · ${batch.items.length}/${batch.total_queries} queries</strong><div class="progress-track"><div style="width:${progress}%"></div></div><span>${progress}%</span></div>`;
+    document.getElementById("bulk-results").innerHTML = `
+      <section class="card bulk-results">
+        <div class="card-header"><h2>Results by query</h2>${batch.status === "completed" ? `<a class="bulk-all-download" href="/api/bulk-search/${batchId}/csv">Download combined CSV</a>` : ""}</div>
+        <div class="bulk-query-list">
+          ${batch.items.map((item) => `
+            <article>
+              <div class="bulk-query-details"><strong>${escapeHtml(item.query)}</strong>${item.error ? `<small>${escapeHtml(item.error)}</small>` : ""}</div>
+              <span class="status-dot ${escapeHtml(item.status)}">${escapeHtml(item.status)}</span>
+              ${item.status === "completed" ? `<span class="bulk-count">${item.total_mentions} results</span><a class="bulk-download" href="/api/reports/${encodeURIComponent(item.search_id)}/csv">CSV</a>` : ""}
+            </article>
+          `).join("")}
+        </div>
+      </section>
+    `;
+    if (batch.status === "completed" || batch.status === "failed") return;
+  }
+  throw new Error("Bulk search is taking longer than expected. You can reopen this page and check the batch status.");
+}
 
 async function poll(searchId) {
   const statusElement = document.getElementById("status");

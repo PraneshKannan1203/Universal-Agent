@@ -4,7 +4,7 @@ import json
 import logging
 from datetime import datetime, timezone
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.responses import FileResponse
@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import Base, engine, get_db
 from app.models import (
+    BulkSearchBatch,
     CollectedContent,
     HistoricalSnapshot,
     PlatformMetadata,
@@ -30,6 +31,7 @@ from app.security import (
 from app.services.chat import generate_reply
 from app.services.intelligence import aggregate, verify_and_enrich
 from app.services.query import parse_query
+from app.services.bulk_search import MAX_BULK_FILE_BYTES, parse_bulk_queries
 from app.connectors import CONNECTORS
 
 logger = logging.getLogger(__name__)
@@ -60,6 +62,8 @@ async def protect_api_and_limit_requests(request: Request, call_next):
     if path.startswith("/api/") and request.method != "OPTIONS":
         limit_rule = None
         if request.method == "POST" and path == "/api/search":
+            limit_rule = ("search", settings.search_requests_per_minute, 60)
+        elif request.method == "POST" and path == "/api/bulk-search":
             limit_rule = ("search", settings.search_requests_per_minute, 60)
         elif request.method == "POST" and path == "/api/chat":
             limit_rule = ("chat", settings.chat_requests_per_minute, 60)
@@ -230,6 +234,142 @@ def create_search(
     db.refresh(session)
     background_tasks.add_task(run_search, session.id)
     return SearchAccepted(search_id=session.id, status=session.status, interpretation=interpretation)
+
+
+def run_bulk_search(batch_id: str):
+    from app.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        batch = db.get(BulkSearchBatch, batch_id)
+        if not batch:
+            return
+        batch.status = "running"
+        db.commit()
+        items = json.loads(batch.items_json)
+    finally:
+        db.close()
+
+    for index, item in enumerate(items, start=1):
+        run_search(item["search_id"])
+        db = SessionLocal()
+        try:
+            batch = db.get(BulkSearchBatch, batch_id)
+            if not batch:
+                return
+            batch.progress = int(index / len(items) * 100)
+            batch.status = "completed" if index == len(items) else "running"
+            if batch.status == "completed":
+                batch.completed_at = datetime.now(timezone.utc)
+            db.commit()
+        finally:
+            db.close()
+
+
+@app.post("/api/bulk-search")
+async def create_bulk_search(
+    background_tasks: BackgroundTasks,
+    upload: UploadFile = File(...),
+    platforms: str = Form("[]"),
+    date_range: str = Form("all"),
+    language: str = Form("all"),
+    sentiment: str = Form("all"),
+    db: Session = Depends(get_db),
+):
+    content = await upload.read(MAX_BULK_FILE_BYTES + 1)
+    try:
+        queries = parse_bulk_queries(upload.filename or "", content)
+        selected_platforms = json.loads(platforms)
+        if not isinstance(selected_platforms, list):
+            raise ValueError("Platforms must be a JSON array.")
+        validated = SearchRequest(
+            query=queries[0],
+            platforms=selected_platforms,
+            date_range=date_range,
+            language=language,
+            sentiment=sentiment,
+        )
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    items = []
+    for query_text in queries:
+        query = SearchQuery(
+            query=query_text,
+            interpretation_json=json.dumps(parse_query(query_text, {
+                "platforms": validated.platforms,
+                "date_range": validated.date_range,
+                "language": validated.language,
+                "sentiment_filter": validated.sentiment,
+            })),
+        )
+        db.add(query)
+        db.flush()
+        session = SearchSession(query_id=query.id)
+        db.add(session)
+        db.flush()
+        items.append({"query": query_text, "search_id": session.id})
+
+    batch = BulkSearchBatch(items_json=json.dumps(items))
+    db.add(batch)
+    db.commit()
+    db.refresh(batch)
+    background_tasks.add_task(run_bulk_search, batch.id)
+    return {"batch_id": batch.id, "status": batch.status, "total_queries": len(items)}
+
+
+@app.get("/api/bulk-search/{batch_id}")
+def get_bulk_search(batch_id: str, db: Session = Depends(get_db)):
+    batch = db.get(BulkSearchBatch, batch_id)
+    if not batch:
+        raise HTTPException(status_code=404, detail="Bulk search not found")
+    items = []
+    for batch_item in json.loads(batch.items_json):
+        session = db.get(SearchSession, batch_item["search_id"])
+        report = db.query(Report).filter_by(search_id=batch_item["search_id"]).first()
+        items.append({
+            **batch_item,
+            "status": session.status if session else "failed",
+            "error": session.error if session else "Search session not found",
+            "total_mentions": (
+                json.loads(report.report_json).get("total_mentions", 0) if report else 0
+            ),
+        })
+    return {
+        "batch_id": batch.id,
+        "status": batch.status,
+        "progress": batch.progress,
+        "total_queries": len(items),
+        "items": items,
+    }
+
+
+@app.get("/api/bulk-search/{batch_id}/csv")
+def export_bulk_search_csv(batch_id: str, db: Session = Depends(get_db)):
+    batch = db.get(BulkSearchBatch, batch_id)
+    if not batch:
+        raise HTTPException(status_code=404, detail="Bulk search not found")
+    output = io.StringIO()
+    fieldnames = [
+        "query", "platform", "entity", "author", "content", "url", "published_at",
+        "collected_at", "likes", "comments", "shares", "sentiment",
+        "sentiment_confidence", "relevance_score", "source_type", "verification_status",
+    ]
+    writer = csv.DictWriter(output, fieldnames=fieldnames)
+    writer.writeheader()
+    for batch_item in json.loads(batch.items_json):
+        session = db.get(SearchSession, batch_item["search_id"])
+        if not session:
+            continue
+        for item in db.query(CollectedContent).filter_by(search_id=session.id).all():
+            row = {key: getattr(item, key) for key in fieldnames if key != "query"}
+            row["query"] = batch_item["query"]
+            writer.writerow({key: safe_csv_cell(row.get(key)) for key in fieldnames})
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="bulk-search-{batch_id}.csv"'},
+    )
 
 
 @app.get("/api/search/{search_id}")

@@ -18,6 +18,8 @@ Open `http://127.0.0.1:5173`.
 
 The UI provides a query box, date/sentiment/platform selectors, recent queries stored in browser local storage, progress polling, summary metrics, sentiment counts, topics, platform availability, source links, and export links.
 
+The **Bulk Search** view accepts CSV, TXT, and XLSX query lists (up to 25 unique queries and 2 MB per upload). It reports each query separately and offers individual and combined CSV exports. Searches run sequentially through the selected connectors.
+
 The **AI Chat** view provides a general conversational assistant. It requires `OPENAI_API_KEY` on the backend. The browser keeps chat history in component memory for that session and submits it to `/api/chat`; refreshing the page clears the conversation. Chat answers do not perform live social searches and must not be presented as collected evidence.
 
 ## FastAPI-served fallback

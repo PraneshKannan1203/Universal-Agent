@@ -13,6 +13,7 @@
         <nav>
           <button class="nav-item active" data-view="search">Overview</button>
           <button class="nav-item" data-view="chat">AI Chat</button>
+          <button class="nav-item" data-view="bulk">Bulk Search</button>
         </nav>
       </aside>
       <main>
@@ -21,6 +22,7 @@
           <div class="view-switch">
             <button type="button" class="view-tab active" data-view="search">Search</button>
             <button type="button" class="view-tab" data-view="chat">AI Chat</button>
+            <button type="button" class="view-tab" data-view="bulk">Bulk Search</button>
           </div>
         </header>
         <div class="content">
@@ -40,6 +42,31 @@
           </section>
           <div id="status"></div>
           <div id="results"></div>
+          </section>
+          <section id="bulk-page" class="view-page bulk-page hidden">
+            <div class="chat-heading">
+              <div class="chat-heading-icon">⇧</div>
+              <div>
+                <p class="eyebrow">MULTI-QUERY RESEARCH</p>
+                <h2>Bulk Search</h2>
+                <span>Upload a list and run each query across the selected sources.</span>
+              </div>
+            </div>
+            <form id="bulk-form" class="search-panel bulk-form">
+              <label class="bulk-file-picker">
+                <span id="bulk-file-name">Choose a CSV, TXT, or XLSX file</span>
+                <input id="bulk-file" type="file" accept=".csv,.txt,.xlsx" required />
+              </label>
+              <p class="bulk-help">CSV/XLSX: one query per row, using a query column or the first column. TXT: one query per line. Blank and duplicate rows are skipped; up to 25 unique queries per upload (2 MB maximum).</p>
+              <div class="filters bulk-filters">
+                <label>Date range<select id="bulk-date-range"><option value="all">All time</option><option value="today">Today</option><option value="last_7_days">Last 7 days</option><option value="last_30_days">Last 30 days</option></select></label>
+                <label>Sentiment<select id="bulk-sentiment"><option value="all">All sentiments</option><option value="positive">Positive</option><option value="negative">Negative</option><option value="neutral">Neutral</option></select></label>
+                <div class="platform-filter"><span>Platforms</span><div id="bulk-platforms"></div></div>
+              </div>
+              <button class="search-button bulk-submit" type="submit">Run bulk search</button>
+            </form>
+            <div id="bulk-status"></div>
+            <div id="bulk-results"></div>
           </section>
           <section id="chat-page" class="view-page chat-page hidden">
             <div class="chat-heading">

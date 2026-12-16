@@ -6,6 +6,7 @@ import {
   Download,
   FileJson,
   Globe2,
+  Layers3,
   MessageCircle,
   Search,
   Settings,
@@ -14,6 +15,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import ChatPanel from "./ChatPanel";
+import BulkSearchPanel from "./BulkSearchPanel";
 
 type PlatformStatus = {
   status: string;
@@ -77,7 +79,7 @@ export default function App() {
     JSON.parse(localStorage.getItem("searchHistory") || "[]"),
   );
   const [error, setError] = useState("");
-  const [activePage, setActivePage] = useState<"overview" | "chat">("overview");
+  const [activePage, setActivePage] = useState<"overview" | "chat" | "bulk">("overview");
 
   useEffect(() => {
     if (!searchId || status === "completed" || status === "failed") return;
@@ -167,6 +169,7 @@ export default function App() {
         <nav>
           <button className={`nav-item ${activePage === "overview" ? "active" : ""}`} onClick={() => setActivePage("overview")}><Activity size={18} />Overview</button>
           <button className={`nav-item ${activePage === "chat" ? "active" : ""}`} onClick={() => setActivePage("chat")}><MessageCircle size={18} />AI Chat</button>
+          <button className={`nav-item ${activePage === "bulk" ? "active" : ""}`} onClick={() => setActivePage("bulk")}><Layers3 size={18} />Bulk Search</button>
           <button className="nav-item"><BarChart3 size={18} />Analytics</button>
           <button className="nav-item"><Globe2 size={18} />Sources</button>
           <button className="nav-item"><FileJson size={18} />Reports</button>
@@ -181,18 +184,29 @@ export default function App() {
         <header className="topbar">
           <div>
             <p className="eyebrow">INTELLIGENCE CONSOLE</p>
-            <h1>{activePage === "chat" ? "AI Chat" : "Social Intelligence"}</h1>
+            <h1>{activePage === "chat" ? "AI Chat" : activePage === "bulk" ? "Bulk Search" : "Social Intelligence"}</h1>
           </div>
           <div className="top-actions">
             <button className={`view-tab ${activePage === "overview" ? "active" : ""}`} onClick={() => setActivePage("overview")}>Search</button>
             <button className={`view-tab ${activePage === "chat" ? "active" : ""}`} onClick={() => setActivePage("chat")}>AI Chat</button>
+            <button className={`view-tab ${activePage === "bulk" ? "active" : ""}`} onClick={() => setActivePage("bulk")}><Layers3 size={14} /> Bulk Search</button>
             <button className="icon-button" aria-label="Notifications"><Bell size={18} /></button>
             <div className="avatar">PK</div>
           </div>
         </header>
 
         <div className="content">
-          {activePage === "chat" ? <ChatPanel /> : (
+          {activePage === "chat" ? <ChatPanel /> : activePage === "bulk" ? (
+            <BulkSearchPanel
+              platformOptions={PLATFORM_OPTIONS.map(([value, label]): [string, string] => [value, label])}
+              selectedPlatforms={platforms}
+              dateRange={dateRange}
+              sentiment={sentiment}
+              onTogglePlatform={togglePlatform}
+              onDateRangeChange={setDateRange}
+              onSentimentChange={setSentiment}
+            />
+          ) : (
           <>
           <section className="search-panel">
             <form onSubmit={submitSearch}>
