@@ -16,7 +16,7 @@ Settings are loaded by Pydantic Settings from environment variables and, when pr
 | `X_BEARER_TOKEN` | empty | X API bearer token. |
 | `INSTAGRAM_ACCESS_TOKEN` | empty | Meta Graph API access token. |
 | `INSTAGRAM_USER_ID` | empty | Authorized Instagram account ID used by the adapter. |
-| `LINKEDIN_ACCESS_TOKEN` | empty | Token-presence setting; does not by itself enable search. |
+| `BITSCALE_API_KEY` | empty | Server-side Bitscale API key. LinkedIn engagement searches require a paid Bitscale plan and consume credits. |
 | `YOUTUBE_API_KEY` | empty | YouTube Data API key. |
 | `GOOGLE_API_KEY` | empty | Optional Google Custom Search key for general web search. Not required for Google News RSS. |
 | `GOOGLE_CSE_ID` | empty | Optional Google Programmable Search Engine ID for general web search. |
@@ -24,6 +24,7 @@ Settings are loaded by Pydantic Settings from environment variables and, when pr
 | `SERPAPI_KEY` | empty | Reserved setting; no current adapter reads it. |
 
 Google News uses its public RSS feed and does not require credentials. Its results are limited to that feed and are not complete news coverage.
+Bitscale searches LinkedIn engagement signals for recent post keywords; it does not provide general LinkedIn post search or full post text.
 
 ## Local setup
 

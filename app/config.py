@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     x_bearer_token: str = ""
     instagram_access_token: str = ""
     instagram_user_id: str = ""
-    linkedin_access_token: str = ""
+    bitscale_api_key: str = ""
     youtube_api_key: str = ""
     google_api_key: str = ""
     google_cse_id: str = ""

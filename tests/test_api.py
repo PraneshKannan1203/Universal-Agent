@@ -38,6 +38,14 @@ def test_search_rejects_invalid_filters():
     assert response.status_code == 422
 
 
+def test_linkedin_is_no_longer_a_search_platform():
+    response = client.post("/api/search", json={
+        "query": "OpenAI",
+        "platforms": ["linkedin"],
+    })
+    assert response.status_code == 422
+
+
 def test_connector_failure_is_reported_without_failing_search(monkeypatch):
     def fail_search(entity, interpretation):
         raise RuntimeError("upstream private details")
@@ -61,12 +69,15 @@ def test_csv_cells_are_safe_for_spreadsheet_formulas():
     assert safe_csv_cell("ordinary text") == "ordinary text"
 
 
-def test_platforms():
+def test_platforms(monkeypatch):
+    monkeypatch.setattr(settings, "bitscale_api_key", "test-key")
     response = client.get("/api/platforms")
     assert response.status_code == 200
     platforms = {platform["name"]: platform for platform in response.json()["platforms"]}
     names = set(platforms)
-    assert {"reddit", "x", "instagram", "linkedin", "youtube", "google", "web"} == names
+    assert {"reddit", "x", "instagram", "bitscale", "youtube", "google", "web"} == names
+    assert platforms["bitscale"]["configured"] is True
+    assert platforms["bitscale"]["coverage"] == "paid_linkedin_engagement_signals"
     assert platforms["google"]["configured"] is True
     assert platforms["google"]["coverage"] == "public_rss"
 

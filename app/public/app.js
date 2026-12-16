@@ -1,4 +1,4 @@
-const platformOptions = ["reddit", "x", "instagram", "linkedin", "youtube", "google", "web"];
+const platformOptions = ["reddit", "x", "instagram", "bitscale", "youtube", "google", "web"];
 const selectedPlatforms = new Set();
 const bulkSelectedPlatforms = new Set();
 const chatMessages = [];
@@ -9,7 +9,11 @@ function renderPlatformOptions(container, selection) {
   platformOptions.forEach((name) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = name === "x" ? "X" : name[0].toUpperCase() + name.slice(1);
+    button.textContent = name === "x"
+      ? "X"
+      : name === "bitscale"
+        ? "Bitscale (LinkedIn engagement)"
+        : name[0].toUpperCase() + name.slice(1);
     button.addEventListener("click", () => {
       if (selection.has(name)) selection.delete(name);
       else selection.add(name);
@@ -252,13 +256,13 @@ async function loadResults(searchId) {
   const breakdown = report.sentiment_breakdown;
   document.getElementById("results").innerHTML = `
     <section class="metric-grid">
-      <div class="metric-card"><div><span>Total mentions</span><strong>${report.total_mentions}</strong></div></div>
+      <div class="metric-card"><div><span>Total items</span><strong>${report.total_mentions}</strong></div></div>
       <div class="metric-card"><div><span>Positive</span><strong>${breakdown.positive || 0}</strong></div></div>
       <div class="metric-card"><div><span>Negative</span><strong>${breakdown.negative || 0}</strong></div></div>
       <div class="metric-card"><div><span>Sources</span><strong>${Object.keys(report.platform_distribution).length}</strong></div></div>
     </section>
     <section class="card discussion-card">
-      <div class="card-header"><h2>Evidence and discussion summary</h2></div>
+      <div class="card-header"><h2>Evidence and results</h2></div>
       <div class="discussion-list">
         <article><p>${escapeHtml(report.summary)}</p></article>
         ${(report.most_relevant || []).map((item) => {
@@ -266,7 +270,7 @@ async function loadResults(searchId) {
           const sourceUrl = /^https?:\/\//i.test(item.url || "") ? item.url : "";
           return `
             <article>
-              <div class="discussion-meta"><span class="sentiment-pill ${sentiment}">${sentiment}</span><span>${escapeHtml(item.platform)}</span><span>source not independently verified</span></div>
+              <div class="discussion-meta"><span class="sentiment-pill ${sentiment}">${sentiment}</span><span>${item.source_type === "engagement_signal" ? "LinkedIn engagement" : escapeHtml(item.platform)}</span><span>source not independently verified</span></div>
               <p>${escapeHtml(item.content)}</p>
               <div class="discussion-footer"><span>${escapeHtml(item.author || "Unknown author")}</span>${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">View source</a>` : ""}</div>
             </article>

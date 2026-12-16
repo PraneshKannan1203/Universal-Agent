@@ -7,14 +7,15 @@ Every connector implements `search(entity, interpretation)` and returns a struct
 | Adapter | Credential | Current behavior |
 | --- | --- | --- |
 | Reddit | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Uses read-only PRAW search across `all`, with a bounded result count. Searches submissions, not comments. See [Reddit API setup](REDDIT_API_README.md). |
-| X | `X_BEARER_TOKEN` | Uses the official API client recent-search endpoint; access and result windows depend on the X API plan. |
+| X | `X_BEARER_TOKEN` | Uses the official API client recent-search endpoint; access, usage charges, and result windows depend on the X API plan. Do not assume a free search tier. |
 | Instagram | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID` | Reads authorized account media through the Meta Graph API and filters captions for the entity. It is not global public-mention search. |
-| LinkedIn | `LINKEDIN_ACCESS_TOKEN` | Reports `restricted` when a token is present; public search is not implemented. An approved integration is required. |
+| Bitscale (LinkedIn engagement) | `BITSCALE_API_KEY` | Searches recent LinkedIn posts by keyword and returns people who authored or engaged with them. Requires a paid Bitscale plan and consumes credits per returned row; it does not return general post text. |
 | YouTube | `YOUTUBE_API_KEY` | Uses YouTube Data API video search; current results are video metadata, not transcript/comment search. |
 | Google News | No key | Searches the public Google News RSS feed, with a bounded result count. The feed can change or be unavailable and does not represent all news coverage. |
 | Web | `GOOGLE_API_KEY` + `GOOGLE_CSE_ID` or `NEWSAPI_KEY` | Uses configured Google Custom Search and/or NewsAPI sources for general web results. |
 
 Google News is a separate connector from general web search. Its public RSS feed requires no Google API key; the optional Google Custom Search credentials apply only to the `web` adapter.
+The Bitscale integration is a separate engagement-signal source, not a replacement for full LinkedIn post collection. It is not included in the default source list; select it explicitly to avoid unexpected credit usage. Searches are limited to the last 30 days and request at most 25 rows to limit credit usage. Comments with returned text can be analyzed; reaction-only rows are labeled neutral and omitted when a sentiment filter is selected.
 
 ## Credentials and authorization
 

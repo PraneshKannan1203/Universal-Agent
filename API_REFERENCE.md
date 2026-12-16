@@ -22,7 +22,7 @@ Create a search. The request body is validated by `SearchRequest`.
 }
 ```
 
-`query` must contain 2–2000 non-whitespace characters. Supported platforms are `reddit`, `x`, `instagram`, `linkedin`, `youtube`, `google`, and `web`. `platforms` may be an empty array; an empty selection allows the query parser to infer platforms or defaults to its configured platform list. Sentiment is one of `all`, `positive`, `negative`, or `neutral`. Date range accepts `all`, `today`, or `last_N_day(s)`, `last_N_week(s)`, and `last_N_month(s)` with N from 1 to 3650. Language accepts `all` or a language tag such as `en` or `en-US`. The accepted response contains `search_id`, initial `status`, and the parsed `interpretation`. The search runs after the response is returned.
+`query` must contain 2–2000 non-whitespace characters. Supported platforms are `reddit`, `x`, `instagram`, `bitscale`, `youtube`, `google`, and `web`. `bitscale` searches LinkedIn engagement signals and requires a paid Bitscale API plan and credits; it is not full LinkedIn post search. It is not included in the default platform list, so it only runs when explicitly selected or named in the query. `platforms` may be an empty array; an empty selection allows the query parser to infer platforms or defaults to its configured platform list. Sentiment is one of `all`, `positive`, `negative`, or `neutral`. Date range accepts `all`, `today`, or `last_N_day(s)`, `last_N_week(s)`, and `last_N_month(s)` with N from 1 to 3650. Language accepts `all` or a language tag such as `en` or `en-US`. The accepted response contains `search_id`, initial `status`, and the parsed `interpretation`. The search runs after the response is returned.
 
 ## `POST /api/bulk-search`
 

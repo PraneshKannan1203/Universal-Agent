@@ -504,14 +504,17 @@ def platform_status():
         "reddit": bool(settings.reddit_client_id and settings.reddit_client_secret),
         "x": bool(settings.x_bearer_token),
         "instagram": bool(settings.instagram_access_token and settings.instagram_user_id),
-        "linkedin": bool(settings.linkedin_access_token),
+        "bitscale": bool(settings.bitscale_api_key),
         "youtube": bool(settings.youtube_api_key),
         "google": True,
         "web": bool(
             (settings.google_api_key and settings.google_cse_id) or settings.newsapi_key
         ),
     }
-    coverage = {"google": "public_rss"}
+    coverage = {
+        "google": "public_rss",
+        "bitscale": "paid_linkedin_engagement_signals",
+    }
     return {
         "platforms": [
             {

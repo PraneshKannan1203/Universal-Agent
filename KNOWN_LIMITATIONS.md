@@ -14,7 +14,7 @@ This file documents gaps in the current implementation so that users do not mist
 - Connector coverage depends on credentials, provider plans, endpoint access, and quotas.
 - Reddit and X adapters return bounded recent/search results; not complete archives.
 - Instagram reads authorized account media and matches captions; it is not platform-wide mention search.
-- LinkedIn search is explicitly restricted/not implemented.
+- Bitscale returns LinkedIn people/engagement signals, not general post search or full post text; its API requires a paid plan and consumes credits.
 - YouTube returns video metadata; comments/transcripts are not collected.
 - Google News RSS and optional web/news providers may return only partial coverage.
 - Pagination, standardized retries/backoff, and shared rate-limit handling are not implemented across connectors.

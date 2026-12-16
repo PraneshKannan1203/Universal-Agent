@@ -8,7 +8,7 @@ ALLOWED_PLATFORMS = {
     "reddit",
     "x",
     "instagram",
-    "linkedin",
+    "bitscale",
     "youtube",
     "google",
     "web",

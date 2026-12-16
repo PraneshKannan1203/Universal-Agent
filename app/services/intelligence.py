@@ -63,7 +63,16 @@ def deduplicate(items: Iterable[dict]) -> list[dict]:
     unique = []
     seen_urls = set()
     seen_content = set()
+    seen_engagements = set()
     for item in items:
+        if item.get("source_type") == "engagement_signal":
+            source_id = item.get("platform_metadata", {}).get("source_id")
+            if source_id and source_id in seen_engagements:
+                continue
+            if source_id:
+                seen_engagements.add(source_id)
+            unique.append(item)
+            continue
         url = item.get("url", "").strip()
         normalized_content = re.sub(r"\s+", " ", item.get("content", "").lower()).strip()
         content_hash = sha256(normalized_content.encode("utf-8")).hexdigest()
@@ -82,9 +91,20 @@ def deduplicate(items: Iterable[dict]) -> list[dict]:
 def verify_and_enrich(items: list[dict], entity: str, sentiment_filter: str = "all") -> list[dict]:
     verified = []
     for item in items:
-        score = relevance(entity, item["content"])
-        label, confidence = sentiment(item["content"])
-        item_topics = topics(item["content"])
+        metadata = item.get("platform_metadata", {})
+        is_signal_without_text = (
+            item.get("source_type") == "engagement_signal"
+            and not metadata.get("comment_text_available")
+        )
+        if is_signal_without_text:
+            if sentiment_filter != "all":
+                continue
+            score = relevance(entity, metadata.get("keyword", ""))
+            label, confidence, item_topics = "neutral", None, []
+        else:
+            score = relevance(entity, item["content"])
+            label, confidence = sentiment(item["content"])
+            item_topics = topics(item["content"])
         item["relevance_score"] = score
         item["sentiment"] = label
         item["sentiment_confidence"] = confidence

@@ -18,6 +18,14 @@ def test_query_parser_defaults():
     assert parsed["entity"] == "TCS"
     assert parsed["sentiment_filter"] == "all"
     assert parsed["language"] == "all"
+    assert "bitscale" not in parsed["platforms"]
+    assert "linkedin" not in parsed["platforms"]
+
+
+def test_query_parser_selects_bitscale_only_when_linkedin_is_requested():
+    parsed = parse_query("Find LinkedIn engagement about OpenAI")
+
+    assert parsed["platforms"] == ["bitscale"]
 
 
 def test_sentiment_and_relevance_are_deterministic():
@@ -60,3 +68,37 @@ def test_verifier_filters_sentiment_when_requested():
     assert len(result) == 1
     assert result[0]["sentiment"] == "negative"
     assert result[0]["verification_status"] == "unverified"
+
+
+def test_reaction_only_engagement_signals_are_not_sentiment_labeled():
+    item = {
+        "platform": "bitscale",
+        "entity": "OpenAI",
+        "author": "Jane Doe",
+        "content": "LinkedIn engagement signal matching 'OpenAI'.",
+        "url": "https://www.linkedin.com/posts/example-post",
+        "published_at": None,
+        "collected_at": "2026-12-15T00:00:00Z",
+        "likes": None,
+        "comments": None,
+        "shares": None,
+        "source_type": "engagement_signal",
+        "platform_metadata": {
+            "keyword": "OpenAI",
+            "comment_text_available": False,
+            "source_id": "engagement-1",
+        },
+    }
+
+    second_item = {
+        **item,
+        "platform_metadata": {**item["platform_metadata"], "source_id": "engagement-2"},
+    }
+    all_results = verify_and_enrich([item.copy(), second_item], "OpenAI")
+    negative_results = verify_and_enrich([item.copy()], "OpenAI", "negative")
+
+    assert len(all_results) == 2
+    assert all_results[0]["sentiment"] == "neutral"
+    assert all_results[0]["sentiment_confidence"] is None
+    assert all_results[0]["topics"] == []
+    assert negative_results == []

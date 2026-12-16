@@ -58,7 +58,7 @@ const PLATFORM_OPTIONS = [
   ["reddit", "Reddit"],
   ["x", "X"],
   ["instagram", "Instagram"],
-  ["linkedin", "LinkedIn"],
+  ["bitscale", "Bitscale (LinkedIn engagement)"],
   ["youtube", "YouTube"],
   ["google", "Google / News"],
   ["web", "Blogs / Forums"],
@@ -279,7 +279,7 @@ export default function App() {
           {report && (
             <>
               <section className="metric-grid">
-                <Metric label="Total mentions" value={report.total_mentions.toLocaleString()} icon={<Activity />} />
+                <Metric label="Total items" value={report.total_mentions.toLocaleString()} icon={<Activity />} />
                 <Metric label="Positive" value={report.sentiment_breakdown.positive || 0} accent="positive" />
                 <Metric label="Negative" value={report.sentiment_breakdown.negative || 0} accent="negative" />
                 <Metric label="Sources" value={Object.keys(report.platform_distribution).length} icon={<Globe2 />} />
@@ -336,13 +336,13 @@ export default function App() {
               </section>
 
               <section className="card discussion-card">
-                <CardHeader title="Most relevant discussions" />
+                <CardHeader title="Most relevant items" />
                 <div className="discussion-list">
                   {report.most_relevant.map((item) => (
                     <article key={item.id}>
                       <div className="discussion-meta">
                         <span className={`sentiment-pill ${item.sentiment}`}>{item.sentiment}</span>
-                        <span>{item.platform}</span>
+                        <span>{item.source_type === "engagement_signal" ? "LinkedIn engagement" : item.platform}</span>
                         <span className="uncertain">source not independently verified</span>
                       </div>
                       <p>{item.content}</p>

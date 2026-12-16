@@ -55,18 +55,18 @@ Open `http://127.0.0.1:5173`.
 ## Configuration
 
 The application uses SQLite by default. Set `DATABASE_URL` to a PostgreSQL SQLAlchemy URL
-for PostgreSQL. Configure only the official integrations you are authorized to use:
+for PostgreSQL. Configure only integrations you are authorized to use:
 
 - `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`
 - `X_BEARER_TOKEN`
 - `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID`
-- `LINKEDIN_ACCESS_TOKEN`
+- `BITSCALE_API_KEY` (paid LinkedIn engagement searches)
 - `YOUTUBE_API_KEY`
 - `GOOGLE_API_KEY`, `GOOGLE_CSE_ID`
 - `NEWSAPI_KEY`
 
 Unconfigured or restricted platforms are reported as unavailable and return no fabricated evidence.
-LinkedIn public search remains unavailable unless the user has an approved integration.
+Bitscale returns LinkedIn engagement signals rather than full post text and consumes credits.
 
 Reddit's connector is implemented but requires authorized API credentials. It is not operational until configured; see [Reddit API setup](REDDIT_API_README.md) for setup steps and the current account-side app-creation blocker.
 

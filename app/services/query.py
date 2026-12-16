@@ -4,7 +4,7 @@ from typing import Any
 from app.config import settings
 
 
-PLATFORMS = ("reddit", "x", "instagram", "linkedin", "youtube", "google", "web")
+PLATFORMS = ("reddit", "x", "instagram", "youtube", "google", "web")
 
 
 def parse_query(query: str, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -16,7 +16,7 @@ def parse_query(query: str, overrides: dict[str, Any] | None = None) -> dict[str
         "reddit": ("reddit",),
         "x": ("twitter", " x ", "x platform"),
         "instagram": ("instagram",),
-        "linkedin": ("linkedin",),
+        "bitscale": ("bitscale", "linkedin"),
         "youtube": ("youtube",),
         "google": ("google", "news"),
         "web": ("blog", "forum", "web", "website"),
