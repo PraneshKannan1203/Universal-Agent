@@ -1,6 +1,8 @@
+from threading import Barrier
+
 from fastapi.testclient import TestClient
 
-from app.main import CONNECTOR_MAP, app, safe_csv_cell
+from app.main import CONNECTOR_MAP, _parallel_platform_searches, app, safe_csv_cell
 from app.config import settings
 from app.services import chat as chat_service
 
@@ -61,6 +63,24 @@ def test_connector_failure_is_reported_without_failing_search(monkeypatch):
     assert results.status_code == 200
     assert results.json()["platform_status"]["web"]["status"] == "error"
     assert "upstream private details" not in results.text
+
+
+def test_platform_searches_run_concurrently(monkeypatch):
+    rendezvous = Barrier(2)
+
+    def search(entity, interpretation):
+        rendezvous.wait(timeout=2)
+        return {"items": [], "status": "connected", "reason": None}
+
+    monkeypatch.setattr(CONNECTOR_MAP["google"], "search", search)
+    monkeypatch.setattr(CONNECTOR_MAP["web"], "search", search)
+    results = list(
+        _parallel_platform_searches(["google", "web"], "OpenAI", {}, "test-search")
+    )
+
+    assert {platform for (_, platform), result in results if result["status"] == "connected"} == {
+        "google", "web",
+    }
 
 
 def test_csv_cells_are_safe_for_spreadsheet_formulas():

@@ -148,7 +148,7 @@ main { min-width: 0; }
 .sentiment-pill.negative { background: #fff0ed; color: #cf6755; }
 .sentiment-pill.neutral { background: #edf1f5; color: #69778a; }
 .uncertain { color: #a57b31; }
-.discussion-list article p { color: #364256; font-size: 13px; line-height: 1.55; margin: 10px 0; }
+.discussion-list article p { color: #364256; font-size: 13px; line-height: 1.55; margin: 10px 0; overflow-wrap: anywhere; }
 .discussion-footer { display: flex; justify-content: space-between; color: #909baa; font-size: 10px; }
 .discussion-footer a { color: #3d79c3; text-decoration: none; font-weight: 700; }
 .empty-state { color: #8794a5; font-size: 13px; padding: 30px 0; text-align: center; }

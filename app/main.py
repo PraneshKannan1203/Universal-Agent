@@ -2,7 +2,9 @@ import csv
 import io
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
+from typing import Any
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -96,6 +98,63 @@ def dashboard():
     return FileResponse("app/public/index.html")
 
 CONNECTOR_MAP = {connector.name: connector for connector in (cls() for cls in CONNECTORS)}
+MAX_PARALLEL_PLATFORM_SEARCHES = 4
+PLATFORM_SEARCH_EXECUTOR = ThreadPoolExecutor(
+    max_workers=MAX_PARALLEL_PLATFORM_SEARCHES,
+    thread_name_prefix="platform-search",
+)
+
+
+def _search_platform(
+    platform: str,
+    entity: str,
+    interpretation: dict[str, Any],
+    search_id: str,
+) -> dict[str, Any]:
+    connector = CONNECTOR_MAP.get(platform)
+    if not connector:
+        return {
+            "items": [],
+            "status": "unavailable",
+            "reason": "No connector is registered for this platform.",
+        }
+    try:
+        result = connector.search(entity, interpretation)
+        if not isinstance(result, dict) or not isinstance(result.get("items"), list):
+            raise TypeError("Connector returned an invalid result")
+        return result
+    except Exception as exc:
+        logger.error(
+            "Connector %s failed for search %s (%s)",
+            platform,
+            search_id,
+            type(exc).__name__,
+        )
+        return {
+            "items": [],
+            "status": "error",
+            "reason": f"Connector failed ({type(exc).__name__}).",
+        }
+
+
+def _parallel_platform_searches(
+    platforms: list[str],
+    entity: str,
+    interpretation: dict[str, Any],
+    search_id: str,
+):
+    futures = {
+        PLATFORM_SEARCH_EXECUTOR.submit(
+            _search_platform,
+            platform,
+            entity,
+            interpretation,
+            search_id,
+        ): (index, platform)
+        for index, platform in enumerate(platforms)
+    }
+    for future in as_completed(futures):
+        yield futures[future], future.result()
 
 
 def run_search(search_id: str):
@@ -116,36 +175,21 @@ def run_search(search_id: str):
 
         all_items = []
         platform_status = {}
-        for index, platform in enumerate(requested, start=1):
-            connector = CONNECTOR_MAP.get(platform)
-            if not connector:
-                result = {
-                    "items": [],
-                    "status": "unavailable",
-                    "reason": "No connector is registered for this platform.",
-                }
-            else:
-                try:
-                    result = connector.search(interpretation["entity"], interpretation)
-                    if not isinstance(result, dict) or not isinstance(result.get("items"), list):
-                        raise TypeError("Connector returned an invalid result")
-                except Exception as exc:
-                    logger.error(
-                        "Connector %s failed for search %s (%s)",
-                        platform,
-                        search_id,
-                        type(exc).__name__,
-                    )
-                    result = {
-                        "items": [],
-                        "status": "error",
-                        "reason": f"Connector failed ({type(exc).__name__}).",
-                    }
+        results_by_index = {}
+        for completed_count, ((index, platform), result) in enumerate(
+            _parallel_platform_searches(
+                requested,
+                interpretation["entity"],
+                interpretation,
+                search_id,
+            ),
+            start=1,
+        ):
+            results_by_index[index] = result
             platform_status[platform] = {
                 "status": result.get("status", "error"),
                 "reason": result.get("reason"),
             }
-            all_items.extend(result["items"])
 
             db.add(PlatformMetadata(
                 search_id=search_id,
@@ -153,8 +197,14 @@ def run_search(search_id: str):
                 status=platform_status[platform]["status"],
                 reason=platform_status[platform]["reason"],
             ))
-            session.progress = min(90, int(index / max(len(requested), 1) * 90))
+            session.progress = min(90, int(completed_count / max(len(requested), 1) * 90))
             db.commit()
+        platform_status = {platform: platform_status[platform] for platform in requested}
+        all_items.extend(
+            item
+            for index in range(len(requested))
+            for item in results_by_index[index]["items"]
+        )
 
         items = verify_and_enrich(all_items, interpretation["entity"], interpretation["sentiment_filter"])
         for item in items:

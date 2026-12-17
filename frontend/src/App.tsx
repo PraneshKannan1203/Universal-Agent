@@ -92,6 +92,22 @@ const PLATFORM_OPTIONS = [
   ["web", "Blogs / Forums"],
 ] as const;
 
+function displayContent(item: Item): string {
+  if (item.platform !== "google") return item.content;
+
+  let text = item.content;
+  for (let pass = 0; pass < 3; pass += 1) {
+    const decoded = new DOMParser().parseFromString(text, "text/html").body.textContent || "";
+    if (decoded === text) break;
+    text = decoded;
+  }
+  return text
+    .replace(/\u00a0/g, " ")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .trim();
+}
+
 export default function App() {
   const [query, setQuery] = useState("");
   const [platforms, setPlatforms] = useState<string[]>([]);
@@ -422,7 +438,7 @@ export default function App() {
                         <span>{item.source_type === "engagement_signal" ? "LinkedIn engagement" : item.platform}</span>
                         <span className="uncertain">source not independently verified</span>
                       </div>
-                      <p>{item.content}</p>
+                      <p>{displayContent(item)}</p>
                       <div className="discussion-footer">
                         <span>{item.author || "Unknown author"} · relevance {Math.round((item.relevance_score || 0) * 100)}%</span>
                         {item.url && <a href={item.url} target="_blank" rel="noreferrer">View source</a>}
