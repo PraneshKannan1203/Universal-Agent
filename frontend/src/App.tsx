@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  AlertCircle,
   BarChart3,
   Bell,
+  Building2,
+  Database,
   Download,
   FileJson,
   Globe2,
   Layers3,
+  MapPin,
   MessageCircle,
   Search,
   Settings,
@@ -42,6 +46,29 @@ type Item = {
   verification_status: string;
 };
 
+type SupabaseContacts = {
+  status: string;
+  contact_count: number | null;
+  domain: string | null;
+  table?: string | null;
+  matched_column?: string | null;
+  reason?: string | null;
+};
+
+type CompanyProfile = {
+  status: string;
+  is_company_or_brand: boolean;
+  company_name: string;
+  domain: string | null;
+  website: string | null;
+  overview: string;
+  products_services: string[];
+  business_model: string;
+  headquarters: string;
+  supabase_contacts?: SupabaseContacts;
+  reason?: string | null;
+};
+
 type Report = {
   total_mentions: number;
   sentiment_breakdown: Record<string, number>;
@@ -52,6 +79,7 @@ type Report = {
   most_relevant: Item[];
   platform_comparison: Record<string, Record<string, number>>;
   summary: string;
+  company_profile?: CompanyProfile;
 };
 
 const PLATFORM_OPTIONS = [
@@ -278,10 +306,59 @@ export default function App() {
 
           {report && (
             <>
+              {report.company_profile && (report.company_profile.is_company_or_brand || report.company_profile.domain) && (
+                <section className="card company-card">
+                  <CardHeader title={report.company_profile.company_name || "Company Profile"} icon={<Building2 size={17} />} />
+                  <div className="company-body">
+                    <div className="company-meta">
+                      <span className="model-pill">{report.company_profile.business_model}</span>
+                      {report.company_profile.headquarters && (
+                        <span className="company-meta-item">
+                          <MapPin size={14} /> {report.company_profile.headquarters}
+                        </span>
+                      )}
+                      {report.company_profile.domain && (
+                        <a
+                          className="company-meta-item company-domain"
+                          href={report.company_profile.website || `https://${report.company_profile.domain}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <Globe2 size={14} /> {report.company_profile.domain}
+                        </a>
+                      )}
+                      {report.company_profile.supabase_contacts && (
+                        <span className={`supabase-pill ${report.company_profile.supabase_contacts.status}`}>
+                          <Database size={13} />
+                          {report.company_profile.supabase_contacts.status === "connected"
+                            ? `${report.company_profile.supabase_contacts.contact_count ?? 0} Supabase contacts`
+                            : report.company_profile.supabase_contacts.reason || "Supabase unavailable"}
+                        </span>
+                      )}
+                    </div>
+
+                    {report.company_profile.overview && (
+                      <p className="company-overview">{report.company_profile.overview}</p>
+                    )}
+
+                    {report.company_profile.products_services.length > 0 && (
+                      <div className="company-products">
+                        <span>Products &amp; Services</span>
+                        <div>
+                          {report.company_profile.products_services.map((item) => (
+                            <span key={item} className="product-chip">{item}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+
               <section className="metric-grid">
                 <Metric label="Total items" value={report.total_mentions.toLocaleString()} icon={<Activity />} />
-                <Metric label="Positive" value={report.sentiment_breakdown.positive || 0} accent="positive" />
-                <Metric label="Negative" value={report.sentiment_breakdown.negative || 0} accent="negative" />
+                <Metric label="Positive" value={report.sentiment_breakdown.positive || 0} accent="positive" icon={<TrendingUp />} />
+                <Metric label="Negative" value={report.sentiment_breakdown.negative || 0} accent="negative" icon={<AlertCircle />} />
                 <Metric label="Sources" value={Object.keys(report.platform_distribution).length} icon={<Globe2 />} />
               </section>
 

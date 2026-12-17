@@ -29,6 +29,7 @@ from app.security import (
     rate_limit_identity,
 )
 from app.services.chat import generate_reply
+from app.services.company_profile import build_company_intelligence
 from app.services.intelligence import aggregate, verify_and_enrich
 from app.services.query import parse_query
 from app.services.bulk_search import MAX_BULK_FILE_BYTES, parse_bulk_queries
@@ -179,6 +180,7 @@ def run_search(search_id: str):
             ))
 
         report = aggregate(items)
+        report["company_profile"] = build_company_intelligence(interpretation["entity"], items)
         db.add(Report(
             search_id=search_id,
             report_json=json.dumps(report),

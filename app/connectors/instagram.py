@@ -1,41 +1,68 @@
+import re
 from typing import Any
 
-import httpx
-
 from app.config import settings
+from app.connectors.apify import run_apify_actor, to_int
 from app.connectors.base import BaseConnector
+
+
+def _instagram_input(entity: str, max_results: int = 10) -> dict[str, Any]:
+    cleaned = entity.strip()
+    if cleaned.startswith(("http://", "https://")):
+        return {
+            "directUrls": [cleaned],
+            "resultsType": "posts",
+            "resultsLimit": max_results,
+        }
+    if cleaned.startswith("#"):
+        return {
+            "search": cleaned.lstrip("#"),
+            "searchType": "hashtag",
+            "resultsType": "posts",
+            "resultsLimit": max_results,
+        }
+    return {
+        "search": re.sub(r"\s+", "", cleaned.lstrip("@")),
+        "searchType": "hashtag",
+        "resultsType": "posts",
+        "resultsLimit": max_results,
+    }
 
 
 class InstagramConnector(BaseConnector):
     name = "instagram"
 
     def search(self, entity: str, interpretation: dict[str, Any]) -> dict[str, Any]:
-        if not (settings.instagram_access_token and settings.instagram_user_id):
-            return {"items": [], "status": "not_configured", "reason": "Set INSTAGRAM_ACCESS_TOKEN and INSTAGRAM_USER_ID"}
-        try:
-            url = f"https://graph.facebook.com/v21.0/{settings.instagram_user_id}/media"
-            response = httpx.get(url, params={
-                "access_token": settings.instagram_access_token,
-                "fields": "id,caption,permalink,timestamp,like_count,comments_count,media_type",
-                "limit": 100,
-            }, timeout=20)
-            response.raise_for_status()
-            items = []
-            for media in response.json().get("data", []):
-                caption = media.get("caption", "")
-                if entity.lower() not in caption.lower():
-                    continue
-                items.append(self.normalize(
-                    entity=entity,
-                    author=None,
-                    content=caption,
-                    url=media.get("permalink", ""),
-                    published_at=media.get("timestamp"),
-                    likes=media.get("like_count"),
-                    comments=media.get("comments_count"),
-                    source_type="social_post",
-                    metadata={k: v for k, v in media.items() if k not in {"caption", "permalink"}},
-                ))
-            return {"items": items, "status": "connected", "reason": None}
-        except Exception as exc:
-            return {"items": [], "status": "error", "reason": f"Instagram collection failed: {type(exc).__name__}"}
+        if not settings.apify_api_token:
+            return {"items": [], "status": "not_configured", "reason": "Set APIFY_API_TOKEN"}
+
+        actor = settings.apify_instagram_actor
+        rows, error = run_apify_actor(actor, _instagram_input(entity, max_results=10), limit=10)
+        if error:
+            return {"items": [], "status": "error", "reason": error}
+
+        items = []
+        for row in rows:
+            caption = (row.get("caption") or row.get("alt") or "").strip()
+            if not caption:
+                continue
+            items.append(self.normalize(
+                entity=entity,
+                author=row.get("ownerUsername") or row.get("ownerFullName"),
+                content=caption,
+                url=row.get("url") or (
+                    f"https://www.instagram.com/p/{row['shortCode']}/" if row.get("shortCode") else ""
+                ),
+                published_at=row.get("timestamp"),
+                likes=to_int(row.get("likesCount")),
+                comments=to_int(row.get("commentsCount")),
+                source_type="social_post",
+                metadata={
+                    "provider": "Apify",
+                    "actor": actor,
+                    "post_id": row.get("id"),
+                    "short_code": row.get("shortCode"),
+                    "media_type": row.get("type"),
+                },
+            ))
+        return {"items": items, "status": "connected", "reason": None}

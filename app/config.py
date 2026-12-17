@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     google_cse_id: str = ""
     newsapi_key: str = ""
     serpapi_key: str = ""
+    supabase_url: str = ""
+    supabase_key: str = ""
+    supabase_contacts_table: str = "contacts"
+    apify_api_token: str = ""
+    apify_youtube_actor: str = "streamers/youtube-channel-scraper"
+    apify_instagram_actor: str = "apify/instagram-scraper"
+    apify_x_actor: str = "apidojo/tweet-scraper"
 
 
 settings = Settings()
